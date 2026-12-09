@@ -5,6 +5,7 @@ import { Logo } from "./ui/Logo";
 import { isPlaceholder, siteConfig } from "@/config/site";
 
 const footerLinks = [
+  { label: "Explore Events", href: "/events" },
   { label: "Events & Media", href: "/#experience" },
   { label: "Research", href: siteConfig.urls.research },
   { label: "Workflow Automation", href: siteConfig.urls.automations },

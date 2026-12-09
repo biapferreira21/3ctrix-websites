@@ -6,6 +6,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const routes = [
     ["", 1],
     ["/research", 0.9],
+    ["/events", 0.9],
     ["/automations", 0.9],
     ["/about", 0.8],
     ["/cv", 0.8],

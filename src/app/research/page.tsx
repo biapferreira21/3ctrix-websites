@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -102,7 +103,7 @@ export default function ResearchPage() {
         <section className="border-b-[3px] border-night bg-[#e8e0fb] py-20 sm:py-28">
           <Container className="flex flex-wrap items-center justify-between gap-8">
             <SectionHeader eyebrow="AlphaVote experiment" title="Answer first. Compare after." />
-            <a href="/#alphavote" className="inline-flex min-h-12 items-center gap-2 rounded-full border-[3px] border-night bg-white px-6 py-3 text-sm font-bold text-ink">Try the voting cards <ArrowRight size={16} aria-hidden /></a>
+            <Link href="/#alphavote" className="inline-flex min-h-12 items-center gap-2 rounded-full border-[3px] border-night bg-white px-6 py-3 text-sm font-bold text-ink">Try the voting cards <ArrowRight size={16} aria-hidden /></Link>
           </Container>
         </section>
 

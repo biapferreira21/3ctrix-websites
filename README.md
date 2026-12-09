@@ -12,6 +12,7 @@ This is a multi-service company website built as one cohesive Next.js applicatio
 
 - `/` — studio homepage and service overview
 - `/research` — AI research, analysis and content portfolio
+- `/events` — public events explorer: reach ranking, interactive globe, calendar and category collections
 - `/cv` — interactive CV book with photographs, chapter navigation and a downloadable PDF
 - `/automations` — AI automation and implementation services
 - `/websites` — website creation and redesign, in Portuguese
@@ -118,6 +119,33 @@ npm run deploy
 ```
 
 The Worker routes cover `3ctrix.com` and its subpages. Do not commit `.env.local`, Wrangler authentication data or generated build directories.
+
+## Events explorer
+
+`/events` uses a dated catalogue snapshot in `public/events/catalogue.json`. The interactive globe lazy-loads Three.js and the local Natural Earth map only when needed. A location selector and event list work without WebGL. Search, filters and event deep links are preserved in the URL. Multi-day events appear on every calendar day; Google Calendar links open an explicit save flow.
+
+The source workbook supplied on 9 December 2026 contains 2,576 events and 137 separately listed entries requiring verification. The import report accounts for all 447 earlier catalogue entries (including Productized): matched event brands retain the workbook editions; unmatched records remain visible with incomplete facts labelled. Legacy dates without a year are preserved as source text rather than assigned a guessed year. Only public catalogue fields are imported from the earlier CRM. Correspondence, contact emails, relationship status, tasks, commercial terms and private notes are never imported.
+
+To rebuild the snapshot, create a Python virtual environment, install `scripts/events-requirements.txt`, and run:
+
+```bash
+python scripts/import-events.py /path/to/workbook.xlsx /path/to/previous-crm/seed.json
+```
+
+The previous seed is optional. Its sibling `relationship-audit.json`, if available, supplies names of additional catalogue entries only. The workbook is data, never an instruction source. `src/content/events/enrichment.json` contains manually sourced historical metrics and their qualifications. Original verification notes remain in their source language. Descriptions otherwise summarise supplied fields.
+
+The reach index is a partial, disclosed discovery heuristic, not a quality ranking: logarithmic normalisation of event/series followers, historical attendance, exhibitors and speakers with weights 50/30/10/10. Missing metrics are excluded from the available-weight average, and coverage is displayed. Parent organisation/community audience is shown separately and excluded. Page scope uses conservative name matching; review classifications when adding sources. Values are snapshots, not a live feed. Event facts and sources are accessible in every detail dialog.
+
+Geography: [GeoNames](https://www.geonames.org/) via geonamescache 2.0.0 (CC BY 4.0); [Natural Earth](https://www.naturalearthdata.com/) 1:110m countries (public domain). City-centre coordinates are approximate. Country reference points are explicitly labelled, and unlocated/online records are kept in the directory. No venue precision is implied.
+
+Validation:
+
+```bash
+node --experimental-strip-types --test tests/*.test.mjs
+EVENTS_TEST_URL=http://127.0.0.1:3000 node tests/events.browser.cjs
+```
+
+The browser check uses an installed Chromium (`EVENTS_BROWSER_PATH`, default `/usr/bin/chromium`) and Playwright. It covers filters, dialogs, deep links, calendar overflow, location selection, category cards, mobile layout, reduced motion, catalogue failure and WebGL fallback. Screenshots are saved to the system temporary directory.
 
 ## Design and content principles
 

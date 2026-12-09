@@ -14,6 +14,7 @@ const studioLinks = [
   { label: "Home", href: siteConfig.urls.home, external: false },
   { label: "Services", href: "/#business-areas", external: false },
   { label: "Events & Media", href: "/#experience", external: false },
+  { label: "Events", href: "/events", external: false },
   { label: "Research", href: siteConfig.urls.research, external: false },
   { label: "About", href: "/about", external: false },
   { label: "CV", href: "/cv", external: false },

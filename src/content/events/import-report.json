@@ -1,0 +1,2197 @@
+{
+  "importedAt": "2026-12-09",
+  "workbook": "Eventos_IA_Crypto_Tech_Fintech_Automacao_Robotica_Software_2026-2027 (1).xlsx",
+  "workbookEvents": 2576,
+  "unverifiedEvents": 137,
+  "total": 2844,
+  "previousMatched": 316,
+  "previousAdded": 131,
+  "matched": [
+    {
+      "previous": "Lisbon AI Summit",
+      "events": [
+        "xl-1387"
+      ]
+    },
+    {
+      "previous": "HPE Discover",
+      "events": [
+        "unverified-110"
+      ]
+    },
+    {
+      "previous": "MWC Barcelona + 4YFN",
+      "events": [
+        "xl-476"
+      ]
+    },
+    {
+      "previous": "AGENTiQ Berlin",
+      "events": [
+        "xl-846"
+      ]
+    },
+    {
+      "previous": "MACHINA Summit",
+      "events": [
+        "xl-1661"
+      ]
+    },
+    {
+      "previous": "RAISE Summit",
+      "events": [
+        "xl-1653"
+      ]
+    },
+    {
+      "previous": "CES",
+      "events": [
+        "xl-135"
+      ]
+    },
+    {
+      "previous": "Money20/20 Europe",
+      "events": [
+        "xl-1463"
+      ]
+    },
+    {
+      "previous": "The AI Conference",
+      "events": [
+        "xl-1994"
+      ]
+    },
+    {
+      "previous": "World Summit AI Americas",
+      "events": [
+        "xl-861"
+      ]
+    },
+    {
+      "previous": "NVIDIA GTC",
+      "events": [
+        "xl-624"
+      ]
+    },
+    {
+      "previous": "Slush",
+      "events": [
+        "xl-2503"
+      ]
+    },
+    {
+      "previous": "GITEX Africa",
+      "events": [
+        "xl-1045"
+      ]
+    },
+    {
+      "previous": "a16z San Francisco Tech Week",
+      "events": [
+        "legacy-5f584f02c62a"
+      ]
+    },
+    {
+      "previous": "Agentics Day: MCP + Agents Europe",
+      "events": [
+        "xl-602"
+      ]
+    },
+    {
+      "previous": "AI WEEK",
+      "events": [
+        "xl-1318"
+      ]
+    },
+    {
+      "previous": "Apple WWDC",
+      "events": [
+        "xl-2223"
+      ]
+    },
+    {
+      "previous": "automatica",
+      "events": [
+        "xl-1593"
+      ]
+    },
+    {
+      "previous": "AWS re:Invent",
+      "events": [
+        "xl-2236"
+      ]
+    },
+    {
+      "previous": "Building The Future",
+      "events": [
+        "xl-446"
+      ]
+    },
+    {
+      "previous": "COMPUTEX",
+      "events": [
+        "xl-2276"
+      ]
+    },
+    {
+      "previous": "Consensus Hong Kong",
+      "events": [
+        "xl-277"
+      ]
+    },
+    {
+      "previous": "CVPR",
+      "events": [
+        "xl-1565"
+      ]
+    },
+    {
+      "previous": "Dell Technologies World",
+      "events": [
+        "unverified-92"
+      ]
+    },
+    {
+      "previous": "Dreamforce",
+      "events": [
+        "xl-1907"
+      ]
+    },
+    {
+      "previous": "embedded world",
+      "events": [
+        "xl-640"
+      ]
+    },
+    {
+      "previous": "Ethereum Community Conference (EthCC)",
+      "events": [
+        "xl-895"
+      ]
+    },
+    {
+      "previous": "GITEX AI Asia",
+      "events": [
+        "xl-2353"
+      ]
+    },
+    {
+      "previous": "GITEX AI LATAM",
+      "events": [
+        "xl-644"
+      ]
+    },
+    {
+      "previous": "GitHub Universe",
+      "events": [
+        "xl-2355"
+      ]
+    },
+    {
+      "previous": "Google Cloud Next",
+      "events": [
+        "xl-2358"
+      ]
+    },
+    {
+      "previous": "Hello Tomorrow Summit",
+      "events": [
+        "xl-1403"
+      ]
+    },
+    {
+      "previous": "Hot Chips",
+      "events": [
+        "xl-2367"
+      ]
+    },
+    {
+      "previous": "IBM Think",
+      "events": [
+        "xl-1441"
+      ]
+    },
+    {
+      "previous": "ICLR",
+      "events": [
+        "xl-1046"
+      ]
+    },
+    {
+      "previous": "ITC Europe",
+      "events": [
+        "xl-1548"
+      ]
+    },
+    {
+      "previous": "LangChain Interrupt",
+      "events": [
+        "xl-748"
+      ]
+    },
+    {
+      "previous": "London Tech Week",
+      "events": [
+        "xl-1447"
+      ]
+    },
+    {
+      "previous": "Microsoft Build",
+      "events": [
+        "xl-1480"
+      ]
+    },
+    {
+      "previous": "Oracle AI World",
+      "events": [
+        "xl-2454"
+      ]
+    },
+    {
+      "previous": "Red Hat Summit",
+      "events": [
+        "xl-1310"
+      ]
+    },
+    {
+      "previous": "Ripple Swell",
+      "events": [
+        "xl-2483"
+      ]
+    },
+    {
+      "previous": "SaaStr AI Annual",
+      "events": [
+        "xl-1184"
+      ]
+    },
+    {
+      "previous": "SEMICON China",
+      "events": [
+        "unverified-28"
+      ]
+    },
+    {
+      "previous": "SEMICON Taiwan",
+      "events": [
+        "unverified-126"
+      ]
+    },
+    {
+      "previous": "Sibos",
+      "events": [
+        "xl-2501"
+      ]
+    },
+    {
+      "previous": "SIGGRAPH",
+      "events": [
+        "xl-1751"
+      ]
+    },
+    {
+      "previous": "Signal Week",
+      "events": [
+        "xl-1656"
+      ]
+    },
+    {
+      "previous": "Singapore FinTech Festival",
+      "events": [
+        "xl-2122"
+      ]
+    },
+    {
+      "previous": "Snowflake Summit",
+      "events": [
+        "xl-1452"
+      ]
+    },
+    {
+      "previous": "Stripe Sessions",
+      "events": [
+        "xl-1127"
+      ]
+    },
+    {
+      "previous": "SXSW Innovation",
+      "events": [
+        "xl-631"
+      ]
+    },
+    {
+      "previous": "The AI Summit London",
+      "events": [
+        "xl-1484"
+      ]
+    },
+    {
+      "previous": "TOKEN2049 Dubai",
+      "events": [
+        "xl-1012"
+      ]
+    },
+    {
+      "previous": "VivaTech",
+      "events": [
+        "xl-1555"
+      ]
+    },
+    {
+      "previous": "Web Summit Qatar",
+      "events": [
+        "xl-270"
+      ]
+    },
+    {
+      "previous": "Web Summit Rio",
+      "events": [
+        "xl-1526"
+      ]
+    },
+    {
+      "previous": "Web Summit Vancouver",
+      "events": [
+        "xl-1343"
+      ]
+    },
+    {
+      "previous": "World Summit AI",
+      "events": [
+        "xl-1983"
+      ]
+    },
+    {
+      "previous": "x402 {payload} North America",
+      "events": [
+        "xl-328"
+      ]
+    },
+    {
+      "previous": "AI Engineer Europe",
+      "events": [
+        "xl-371"
+      ]
+    },
+    {
+      "previous": "AI Engineer World’s Fair",
+      "events": [
+        "xl-371",
+        "xl-1044",
+        "xl-1268",
+        "xl-1631",
+        "xl-2206"
+      ]
+    },
+    {
+      "previous": "AI Summit Barcelona",
+      "events": [
+        "xl-2007"
+      ]
+    },
+    {
+      "previous": "FinovateSpring",
+      "events": [
+        "xl-1109"
+      ]
+    },
+    {
+      "previous": "Hannover Messe",
+      "events": [
+        "xl-816"
+      ]
+    },
+    {
+      "previous": "a16z Boston Tech Week",
+      "events": [
+        "legacy-5f584f02c62a"
+      ]
+    },
+    {
+      "previous": "a16z New York Tech Week",
+      "events": [
+        "legacy-5f584f02c62a"
+      ]
+    },
+    {
+      "previous": "a16z Tech Week · side events",
+      "events": [
+        "legacy-5f584f02c62a"
+      ]
+    },
+    {
+      "previous": "AAAI Conference on Artificial Intelligence",
+      "events": [
+        "xl-364",
+        "xl-397",
+        "xl-398",
+        "xl-420"
+      ]
+    },
+    {
+      "previous": "Abu Dhabi Finance Week",
+      "events": [
+        "xl-1"
+      ]
+    },
+    {
+      "previous": "ACM FAccT",
+      "events": [
+        "xl-1567"
+      ]
+    },
+    {
+      "previous": "ACM KDD",
+      "events": [
+        "xl-1731"
+      ]
+    },
+    {
+      "previous": "Africa Tech Festival",
+      "events": [
+        "xl-2140"
+      ]
+    },
+    {
+      "previous": "Africa Tech Summit Nairobi",
+      "events": [
+        "xl-339"
+      ]
+    },
+    {
+      "previous": "AGL All Member Meeting Japan",
+      "events": [
+        "xl-1169"
+      ]
+    },
+    {
+      "previous": "AGL at embedded world",
+      "events": [
+        "xl-633"
+      ]
+    },
+    {
+      "previous": "AGNTCon + MCPCon Europe 2027",
+      "events": [
+        "xl-1879"
+      ]
+    },
+    {
+      "previous": "AGNTSummit Nairobi",
+      "events": [
+        "xl-2143"
+      ]
+    },
+    {
+      "previous": "AGNTSummit New York City",
+      "events": [
+        "xl-2083"
+      ]
+    },
+    {
+      "previous": "AGNTSummit Sydney",
+      "events": [
+        "xl-1534"
+      ]
+    },
+    {
+      "previous": "AGNTSummit Tokyo",
+      "events": [
+        "xl-2176"
+      ]
+    },
+    {
+      "previous": "AI & Big Data Expo Global",
+      "events": [
+        "xl-292"
+      ]
+    },
+    {
+      "previous": "AI 2030 Summit",
+      "events": [
+        "xl-1457"
+      ]
+    },
+    {
+      "previous": "AI Engineer Code Summit",
+      "events": [
+        "xl-371",
+        "xl-1044",
+        "xl-1268",
+        "xl-1631",
+        "xl-2206"
+      ]
+    },
+    {
+      "previous": "AI Engineer Miami",
+      "events": [
+        "xl-1044"
+      ]
+    },
+    {
+      "previous": "AI Engineer NYC",
+      "events": [
+        "xl-371",
+        "xl-1044",
+        "xl-1268",
+        "xl-1631",
+        "xl-2206"
+      ]
+    },
+    {
+      "previous": "AI Engineer Singapore",
+      "events": [
+        "xl-1268"
+      ]
+    },
+    {
+      "previous": "Ai Everything Abu Dhabi",
+      "events": [
+        "xl-1170"
+      ]
+    },
+    {
+      "previous": "AI Expo Africa",
+      "events": [
+        "xl-2059"
+      ]
+    },
+    {
+      "previous": "AI for Good Global Summit",
+      "events": [
+        "xl-1569"
+      ]
+    },
+    {
+      "previous": "AI Infra Summit",
+      "events": [
+        "xl-1811"
+      ]
+    },
+    {
+      "previous": "AI Malaysia World Expo & Conference",
+      "events": [
+        "xl-988"
+      ]
+    },
+    {
+      "previous": "AI Summit Seoul & Expo",
+      "events": [
+        "xl-1760"
+      ]
+    },
+    {
+      "previous": "Ai4",
+      "events": [
+        "xl-1732"
+      ]
+    },
+    {
+      "previous": "ALL IN Canada",
+      "events": [
+        "xl-1910"
+      ]
+    },
+    {
+      "previous": "All-In Liquidity",
+      "events": [
+        "legacy-3ecfdaf86abf"
+      ]
+    },
+    {
+      "previous": "Arctic15",
+      "events": [
+        "xl-1537"
+      ]
+    },
+    {
+      "previous": "ArgoCon Europe",
+      "events": [
+        "xl-604"
+      ]
+    },
+    {
+      "previous": "Asian Financial Forum",
+      "events": [
+        "xl-223"
+      ]
+    },
+    {
+      "previous": "Automate",
+      "events": [
+        "xl-1150"
+      ]
+    },
+    {
+      "previous": "BackstageCon Europe",
+      "events": [
+        "xl-605"
+      ]
+    },
+    {
+      "previous": "Bengaluru Tech Summit",
+      "events": [
+        "xl-2144"
+      ]
+    },
+    {
+      "previous": "Bits & Pretzels",
+      "events": [
+        "xl-2246"
+      ]
+    },
+    {
+      "previous": "Brisbane Finance Technology and Transformation Summit",
+      "events": [
+        "xl-572",
+        "xl-950",
+        "xl-1028",
+        "xl-1471",
+        "xl-1765",
+        "xl-1804",
+        "xl-1885",
+        "xl-1924",
+        "xl-1956"
+      ]
+    },
+    {
+      "previous": "BSides Bergen",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Białystok",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Dayton",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Dehradun",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Delhi",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Dublin",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Edmonton",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Fortaleza",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Groningen",
+      "events": [
+        "xl-875"
+      ]
+    },
+    {
+      "previous": "BSides Helsinki",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Idaho Falls",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Jacksonville",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Kerala",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Lancashire",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Limburg",
+      "events": [
+        "xl-585"
+      ]
+    },
+    {
+      "previous": "BSides London (Canada)",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Mussoorie",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides OT UK",
+      "events": [
+        "xl-876"
+      ]
+    },
+    {
+      "previous": "BSides Ottawa",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Phoenix",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Porto",
+      "events": [
+        "xl-1136"
+      ]
+    },
+    {
+      "previous": "BSides Red Rocks",
+      "events": [
+        "xl-758"
+      ]
+    },
+    {
+      "previous": "BSides Regina",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Reykjavik",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Rio de Janeiro",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides ROC",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Réunion",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Seattle",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Sofia",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides South Florida",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Space Coast",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides St. Pete",
+      "events": [
+        "xl-307"
+      ]
+    },
+    {
+      "previous": "BSides Taiwan",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Tirol",
+      "events": [
+        "xl-445"
+      ]
+    },
+    {
+      "previous": "BSides Ume",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSides Vitória",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSidesExeter",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSidesGalway",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSidesHBG (Harrisburg, PA, USA)",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSidesICSTampa",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSidesKC",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSidesKnoxville",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSidesKristiansand",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSidesLeeds",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSidesMilwaukee",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSidesNash",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSidesNOLA",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSidesPrague",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSidesSATX",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSidesSGF (Springfield, MO, USA)",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "BSidesSLC",
+      "events": [
+        "xl-1137"
+      ]
+    },
+    {
+      "previous": "BSidesSWFL (Southwest Florida)",
+      "events": [
+        "legacy-94ab658cc185"
+      ]
+    },
+    {
+      "previous": "Buildpacks Summit Europe",
+      "events": [
+        "xl-606"
+      ]
+    },
+    {
+      "previous": "Chiplet Summit",
+      "events": [
+        "legacy-23d62f4c066b"
+      ]
+    },
+    {
+      "previous": "CiliumCon Europe",
+      "events": [
+        "xl-609"
+      ]
+    },
+    {
+      "previous": "Cloud Native AI + Inference Day Europe",
+      "events": [
+        "xl-610"
+      ]
+    },
+    {
+      "previous": "COMEUP",
+      "events": [
+        "xl-12"
+      ]
+    },
+    {
+      "previous": "Confidential Computing Summit",
+      "events": [
+        "xl-975"
+      ]
+    },
+    {
+      "previous": "Craft Conference 2027",
+      "events": [
+        "xl-1414"
+      ]
+    },
+    {
+      "previous": "Cypher",
+      "events": [
+        "xl-1881"
+      ]
+    },
+    {
+      "previous": "Datacloud Global Congress",
+      "events": [
+        "xl-1400"
+      ]
+    },
+    {
+      "previous": "DDD Melbourne",
+      "events": [
+        "xl-393"
+      ]
+    },
+    {
+      "previous": "Deep Learning Indaba 2027",
+      "events": [
+        "xl-2296"
+      ]
+    },
+    {
+      "previous": "DevDays Europe / DevOps Pro / CyberWiseCon",
+      "events": [
+        "xl-1327"
+      ]
+    },
+    {
+      "previous": "DevOpsDays Atlanta",
+      "events": [
+        "xl-989"
+      ]
+    },
+    {
+      "previous": "DevOpsDays Baltimore",
+      "events": [
+        "xl-1245"
+      ]
+    },
+    {
+      "previous": "DevOpsDays Belo Horizonte",
+      "events": [
+        "xl-1218"
+      ]
+    },
+    {
+      "previous": "DevOpsDays bogota",
+      "events": [
+        "xl-2043"
+      ]
+    },
+    {
+      "previous": "DevOpsDays Cairo",
+      "events": [
+        "xl-1930"
+      ]
+    },
+    {
+      "previous": "DevOpsDays Chicago",
+      "events": [
+        "xl-1757"
+      ]
+    },
+    {
+      "previous": "DevOpsDays Curitiba",
+      "events": [
+        "xl-1786"
+      ]
+    },
+    {
+      "previous": "DevOpsDays Geneva",
+      "events": [
+        "xl-1328"
+      ]
+    },
+    {
+      "previous": "DevOpsDays Los Angeles",
+      "events": [
+        "xl-800"
+      ]
+    },
+    {
+      "previous": "DevOpsDays Nashville",
+      "events": [
+        "xl-1274"
+      ]
+    },
+    {
+      "previous": "DevOpsDays Portland, OR",
+      "events": [
+        "xl-1839"
+      ]
+    },
+    {
+      "previous": "DevOpsDays Raleigh",
+      "events": [
+        "xl-1058"
+      ]
+    },
+    {
+      "previous": "DevOpsDays Vitoria",
+      "events": [
+        "xl-206"
+      ]
+    },
+    {
+      "previous": "DevOpsDays Zurich",
+      "events": [
+        "xl-936"
+      ]
+    },
+    {
+      "previous": "Devoxx Belgium",
+      "events": [
+        "xl-1960"
+      ]
+    },
+    {
+      "previous": "Devoxx France",
+      "events": [
+        "xl-853"
+      ]
+    },
+    {
+      "previous": "Devoxx Greece",
+      "events": [
+        "xl-952"
+      ]
+    },
+    {
+      "previous": "Devoxx Poland",
+      "events": [
+        "xl-1544"
+      ]
+    },
+    {
+      "previous": "Digital Assets Forum",
+      "events": [
+        "xl-1928"
+      ]
+    },
+    {
+      "previous": "DLD Munich",
+      "events": [
+        "xl-2309"
+      ]
+    },
+    {
+      "previous": "Embedded Open Source Summit Europe",
+      "events": [
+        "xl-1898"
+      ]
+    },
+    {
+      "previous": "Embedded Open Source Summit Japan",
+      "events": [
+        "xl-2172"
+      ]
+    },
+    {
+      "previous": "Embedded Open Source Summit North America",
+      "events": [
+        "xl-1226"
+      ]
+    },
+    {
+      "previous": "ETHDenver",
+      "events": [
+        "xl-747"
+      ]
+    },
+    {
+      "previous": "ETHPrague Hackathon",
+      "events": [
+        "xl-1366"
+      ]
+    },
+    {
+      "previous": "European Blockchain Convention",
+      "events": [
+        "xl-1928"
+      ]
+    },
+    {
+      "previous": "Expand North Star",
+      "events": [
+        "xl-2333"
+      ]
+    },
+    {
+      "previous": "FII PRIORITY Miami",
+      "events": [
+        "legacy-65f54d5e9d14"
+      ]
+    },
+    {
+      "previous": "FII10 — Future Investment Initiative",
+      "events": [
+        "legacy-65f54d5e9d14"
+      ]
+    },
+    {
+      "previous": "FINOVAI Summit",
+      "events": [
+        "xl-866"
+      ]
+    },
+    {
+      "previous": "Fintech Meetup",
+      "events": [
+        "unverified-102"
+      ]
+    },
+    {
+      "previous": "Fintech Meetup Europe",
+      "events": [
+        "xl-1646"
+      ]
+    },
+    {
+      "previous": "Fintech Week London",
+      "events": [
+        "xl-1900"
+      ]
+    },
+    {
+      "previous": "FluxCon Europe",
+      "events": [
+        "xl-612"
+      ]
+    },
+    {
+      "previous": "FOSDEM",
+      "events": [
+        "xl-263",
+        "xl-2343"
+      ]
+    },
+    {
+      "previous": "Founders Forum North America",
+      "events": [
+        "legacy-53aa84589053"
+      ]
+    },
+    {
+      "previous": "GDC Festival of Gaming",
+      "events": [
+        "xl-474"
+      ]
+    },
+    {
+      "previous": "GDG Braga",
+      "events": [
+        "xl-13",
+        "xl-16",
+        "xl-33",
+        "xl-35",
+        "xl-46",
+        "xl-47",
+        "xl-48",
+        "xl-49",
+        "xl-50",
+        "xl-51",
+        "xl-52",
+        "xl-53",
+        "xl-54",
+        "xl-55",
+        "xl-56",
+        "xl-57",
+        "xl-58",
+        "xl-59",
+        "xl-60",
+        "xl-61",
+        "xl-62",
+        "xl-63",
+        "xl-64",
+        "xl-66",
+        "xl-67",
+        "xl-84",
+        "xl-85",
+        "xl-95",
+        "xl-100",
+        "xl-101",
+        "xl-102",
+        "xl-107",
+        "xl-108",
+        "xl-109",
+        "xl-110",
+        "xl-111",
+        "xl-112",
+        "xl-113",
+        "xl-114",
+        "xl-117",
+        "xl-121",
+        "xl-123",
+        "xl-124",
+        "xl-126",
+        "xl-127",
+        "xl-313"
+      ]
+    },
+    {
+      "previous": "GDG Lisbon",
+      "events": [
+        "xl-13",
+        "xl-16",
+        "xl-33",
+        "xl-35",
+        "xl-46",
+        "xl-47",
+        "xl-48",
+        "xl-49",
+        "xl-50",
+        "xl-51",
+        "xl-52",
+        "xl-53",
+        "xl-54",
+        "xl-55",
+        "xl-56",
+        "xl-57",
+        "xl-58",
+        "xl-59",
+        "xl-60",
+        "xl-61",
+        "xl-62",
+        "xl-63",
+        "xl-64",
+        "xl-66",
+        "xl-67",
+        "xl-84",
+        "xl-85",
+        "xl-95",
+        "xl-100",
+        "xl-101",
+        "xl-102",
+        "xl-107",
+        "xl-108",
+        "xl-109",
+        "xl-110",
+        "xl-111",
+        "xl-112",
+        "xl-113",
+        "xl-114",
+        "xl-117",
+        "xl-121",
+        "xl-123",
+        "xl-124",
+        "xl-126",
+        "xl-127",
+        "xl-313"
+      ]
+    },
+    {
+      "previous": "GeeCON 2027",
+      "events": [
+        "xl-1208"
+      ]
+    },
+    {
+      "previous": "Geneva AI Summit",
+      "events": [
+        "xl-1574"
+      ]
+    },
+    {
+      "previous": "GITEX AI India",
+      "events": [
+        "xl-1402"
+      ]
+    },
+    {
+      "previous": "GITEX Global",
+      "events": [
+        "xl-2354"
+      ]
+    },
+    {
+      "previous": "Global AI Show Abu Dhabi",
+      "events": [
+        "xl-730"
+      ]
+    },
+    {
+      "previous": "Global Power Platform Bootcamp Lisboa",
+      "events": [
+        "xl-384",
+        "xl-387"
+      ]
+    },
+    {
+      "previous": "Google I/O",
+      "events": [
+        "xl-2359"
+      ]
+    },
+    {
+      "previous": "Gramado Summit",
+      "events": [
+        "xl-1130"
+      ]
+    },
+    {
+      "previous": "HeyAI / GopherCon Europe",
+      "events": [
+        "xl-1511"
+      ]
+    },
+    {
+      "previous": "HPSF Conference",
+      "events": [
+        "xl-896"
+      ]
+    },
+    {
+      "previous": "Human x AI (ViennaUP)",
+      "events": [
+        "xl-1179"
+      ]
+    },
+    {
+      "previous": "HumanX Europe",
+      "events": [
+        "xl-536",
+        "xl-537",
+        "xl-1901"
+      ]
+    },
+    {
+      "previous": "HumanX US",
+      "events": [
+        "xl-536",
+        "xl-537",
+        "xl-1901"
+      ]
+    },
+    {
+      "previous": "ICML",
+      "events": [
+        "xl-1730"
+      ]
+    },
+    {
+      "previous": "India Mobile Congress",
+      "events": [
+        "xl-2393"
+      ]
+    },
+    {
+      "previous": "Infobip Shift",
+      "events": [
+        "xl-1865"
+      ]
+    },
+    {
+      "previous": "ISC High Performance",
+      "events": [
+        "xl-1444"
+      ]
+    },
+    {
+      "previous": "IVS",
+      "events": [
+        "xl-2403"
+      ]
+    },
+    {
+      "previous": "KeyCloakCon Europe",
+      "events": [
+        "xl-615"
+      ]
+    },
+    {
+      "previous": "KubeCon + CloudNativeCon Europe",
+      "events": [
+        "xl-617"
+      ]
+    },
+    {
+      "previous": "KubeCon + CloudNativeCon Japan",
+      "events": [
+        "xl-1803"
+      ]
+    },
+    {
+      "previous": "KubeCon + CloudNativeCon North America 2027",
+      "events": [
+        "xl-2105",
+        "xl-2418"
+      ]
+    },
+    {
+      "previous": "Kubernetes on Edge Day Europe",
+      "events": [
+        "xl-618"
+      ]
+    },
+    {
+      "previous": "Latitude59",
+      "events": [
+        "xl-1265"
+      ]
+    },
+    {
+      "previous": "LDX3 London",
+      "events": [
+        "xl-1625"
+      ]
+    },
+    {
+      "previous": "LDX3 New York",
+      "events": [
+        "xl-1853"
+      ]
+    },
+    {
+      "previous": "LeadDev Berlin",
+      "events": [
+        "xl-2098"
+      ]
+    },
+    {
+      "previous": "LEAP + DeepFest",
+      "events": [
+        "xl-897"
+      ]
+    },
+    {
+      "previous": "LF Energy Summit Europe 2027",
+      "events": [
+        "xl-1949"
+      ]
+    },
+    {
+      "previous": "Linux Storage, Filesystem, MM & BPF Summit",
+      "events": [
+        "xl-1064"
+      ]
+    },
+    {
+      "previous": "Money20/20 Asia",
+      "events": [
+        "xl-1065"
+      ]
+    },
+    {
+      "previous": "Money20/20 USA",
+      "events": [
+        "xl-2027"
+      ]
+    },
+    {
+      "previous": "MWC Shanghai",
+      "events": [
+        "xl-1601"
+      ]
+    },
+    {
+      "previous": "NeoCloudCon Europe",
+      "events": [
+        "xl-622"
+      ]
+    },
+    {
+      "previous": "Nerdearla · Buenos Aires",
+      "events": [
+        "xl-956",
+        "xl-2096"
+      ]
+    },
+    {
+      "previous": "Nerdearla · Madrid",
+      "events": [
+        "xl-956",
+        "xl-2096"
+      ]
+    },
+    {
+      "previous": "Nerdearla · Santiago",
+      "events": [
+        "xl-956",
+        "xl-2096"
+      ]
+    },
+    {
+      "previous": "NeurIPS",
+      "events": [
+        "xl-2441"
+      ]
+    },
+    {
+      "previous": "New Zealand AI in Government Summit",
+      "events": [
+        "xl-572",
+        "xl-950",
+        "xl-1028",
+        "xl-1471",
+        "xl-1765",
+        "xl-1804",
+        "xl-1885",
+        "xl-1924",
+        "xl-1956"
+      ]
+    },
+    {
+      "previous": "NFC Summit",
+      "events": [
+        "xl-1359"
+      ]
+    },
+    {
+      "previous": "Observability Day Europe",
+      "events": [
+        "xl-625"
+      ]
+    },
+    {
+      "previous": "OFC",
+      "events": [
+        "unverified-118"
+      ]
+    },
+    {
+      "previous": "Open Compliance Summit 2027",
+      "events": [
+        "xl-30",
+        "xl-2179"
+      ]
+    },
+    {
+      "previous": "Open Nexus China Featuring: AGNTSummit + KubeCon + CloudNativeCon + PyTorch Conference",
+      "events": [
+        "xl-74",
+        "xl-1199"
+      ]
+    },
+    {
+      "previous": "Open Nexus India Featuring: AGNTSummit + KubeCon + CloudNativeCon + ONE Summit + Open Source Summit + PyTorch Conference",
+      "events": [
+        "xl-1863"
+      ]
+    },
+    {
+      "previous": "Open Source Forum",
+      "events": [
+        "xl-382"
+      ]
+    },
+    {
+      "previous": "Open Source in Finance Forum London",
+      "events": [
+        "xl-1633"
+      ]
+    },
+    {
+      "previous": "Open Source in Finance Forum Toronto",
+      "events": [
+        "xl-870"
+      ]
+    },
+    {
+      "previous": "Open Source SecurityCon Europe",
+      "events": [
+        "xl-626"
+      ]
+    },
+    {
+      "previous": "Open Source Summit Europe 2027",
+      "events": [
+        "xl-1903"
+      ]
+    },
+    {
+      "previous": "Open Source Summit Japan 2027",
+      "events": [
+        "xl-2174"
+      ]
+    },
+    {
+      "previous": "Open Source Summit Korea",
+      "events": [
+        "xl-2009"
+      ]
+    },
+    {
+      "previous": "Open Source Summit North America",
+      "events": [
+        "xl-1233"
+      ]
+    },
+    {
+      "previous": "Open Sovereign AI + Cloud Day Europe",
+      "events": [
+        "xl-627"
+      ]
+    },
+    {
+      "previous": "OpenAI DevDay",
+      "events": [
+        "xl-2452"
+      ]
+    },
+    {
+      "previous": "OpenSearchCon Europe",
+      "events": [
+        "xl-857"
+      ]
+    },
+    {
+      "previous": "OpenTofu Day Europe",
+      "events": [
+        "xl-629"
+      ]
+    },
+    {
+      "previous": "Overture Member Summit",
+      "events": [
+        "xl-1248"
+      ]
+    },
+    {
+      "previous": "Platform Engineering Day Europe",
+      "events": [
+        "xl-630"
+      ]
+    },
+    {
+      "previous": "Point Zero Forum",
+      "events": [
+        "xl-1628"
+      ]
+    },
+    {
+      "previous": "Programmable 2027 · Melbourne e Sydney",
+      "events": [
+        "xl-650"
+      ]
+    },
+    {
+      "previous": "Proof of Talk",
+      "events": [
+        "xl-1404"
+      ]
+    },
+    {
+      "previous": "PyTorch Conference 2027",
+      "events": [
+        "xl-1979"
+      ]
+    },
+    {
+      "previous": "PyTorch Conference Europe",
+      "events": [
+        "xl-871"
+      ]
+    },
+    {
+      "previous": "RISC-V at embedded world",
+      "events": [
+        "xl-651"
+      ]
+    },
+    {
+      "previous": "Rise of AI Conference",
+      "events": [
+        "xl-1201"
+      ]
+    },
+    {
+      "previous": "Robotics Summit & Expo",
+      "events": [
+        "xl-2485"
+      ]
+    },
+    {
+      "previous": "RSAC Conference",
+      "events": [
+        "unverified-124"
+      ]
+    },
+    {
+      "previous": "SAP Sapphire & ASUG Annual Conference",
+      "events": [
+        "xl-1313",
+        "xl-1338",
+        "xl-1392",
+        "xl-1975",
+        "xl-1980",
+        "xl-2492"
+      ]
+    },
+    {
+      "previous": "SC27",
+      "events": [
+        "xl-2133"
+      ]
+    },
+    {
+      "previous": "SEMICON Japan",
+      "events": [
+        "unverified-1"
+      ]
+    },
+    {
+      "previous": "SEMICON Korea",
+      "events": [
+        "unverified-13"
+      ]
+    },
+    {
+      "previous": "SEMICON Southeast Asia",
+      "events": [
+        "xl-1340"
+      ]
+    },
+    {
+      "previous": "SEMICON West",
+      "events": [
+        "unverified-30"
+      ]
+    },
+    {
+      "previous": "Sifted Summit",
+      "events": [
+        "xl-1981"
+      ]
+    },
+    {
+      "previous": "SIGGRAPH Asia",
+      "events": [
+        "xl-2162"
+      ]
+    },
+    {
+      "previous": "Smart City Expo World Congress",
+      "events": [
+        "xl-2091"
+      ]
+    },
+    {
+      "previous": "South Summit Brazil",
+      "events": [
+        "xl-1405"
+      ]
+    },
+    {
+      "previous": "South Summit Madrid",
+      "events": [
+        "xl-1405"
+      ]
+    },
+    {
+      "previous": "SPIE Photonics West",
+      "events": [
+        "unverified-130"
+      ]
+    },
+    {
+      "previous": "Spring I/O 2027",
+      "events": [
+        "xl-1084",
+        "xl-2510"
+      ]
+    },
+    {
+      "previous": "Startupfest",
+      "events": [
+        "xl-1663"
+      ]
+    },
+    {
+      "previous": "Step Dubai",
+      "events": [
+        "xl-296"
+      ]
+    },
+    {
+      "previous": "SuperAI",
+      "events": [
+        "xl-1857"
+      ]
+    },
+    {
+      "previous": "SuperAI London",
+      "events": [
+        "xl-1857"
+      ]
+    },
+    {
+      "previous": "SuperReturn Asia",
+      "events": [
+        "xl-1109",
+        "xl-1468",
+        "xl-1867",
+        "xl-2337"
+      ]
+    },
+    {
+      "previous": "SuperReturn International — conferência principal",
+      "events": [
+        "xl-1109",
+        "xl-1468",
+        "xl-1867",
+        "xl-2337"
+      ]
+    },
+    {
+      "previous": "SuperReturn Venture",
+      "events": [
+        "xl-1109",
+        "xl-1468",
+        "xl-1867",
+        "xl-2337"
+      ]
+    },
+    {
+      "previous": "SusHi Tech Tokyo",
+      "events": [
+        "xl-2513"
+      ]
+    },
+    {
+      "previous": "Sydney AI in FSI Summit",
+      "events": [
+        "xl-572"
+      ]
+    },
+    {
+      "previous": "Tech Show London",
+      "events": [
+        "xl-574"
+      ]
+    },
+    {
+      "previous": "Tech Unite Africa 2027",
+      "events": [
+        "unverified-29"
+      ]
+    },
+    {
+      "previous": "Tech Week Singapore 2027",
+      "events": [
+        "xl-1996",
+        "xl-1998",
+        "xl-1999",
+        "xl-2000"
+      ]
+    },
+    {
+      "previous": "TechBBQ",
+      "events": [
+        "xl-1858"
+      ]
+    },
+    {
+      "previous": "TechCrunch Disrupt",
+      "events": [
+        "legacy-b84806499c1a"
+      ]
+    },
+    {
+      "previous": "The AI Summit New York",
+      "events": [
+        "xl-22"
+      ]
+    },
+    {
+      "previous": "The Bitcoin Conference",
+      "events": [
+        "xl-1696"
+      ]
+    },
+    {
+      "previous": "The Economist Commercialising Quantum",
+      "events": [
+        "legacy-23d62f4c066b"
+      ]
+    },
+    {
+      "previous": "The Linux Foundation Member Summit",
+      "events": [
+        "xl-407"
+      ]
+    },
+    {
+      "previous": "The Lobby",
+      "events": [
+        "legacy-b907d85ca53a"
+      ]
+    },
+    {
+      "previous": "The Montgomery Summit",
+      "events": [
+        "xl-550"
+      ]
+    },
+    {
+      "previous": "TOKEN2049 Singapore",
+      "events": [
+        "xl-1982"
+      ]
+    },
+    {
+      "previous": "UXLx",
+      "events": [
+        "xl-1186"
+      ]
+    },
+    {
+      "previous": "Web Summit",
+      "events": [
+        "xl-2107"
+      ]
+    },
+    {
+      "previous": "World AI Cannes Festival",
+      "events": [
+        "xl-345"
+      ]
+    },
+    {
+      "previous": "World Artificial Intelligence Conference (WAIC)",
+      "events": [
+        "xl-2570"
+      ]
+    },
+    {
+      "previous": "Zephyr at embedded world",
+      "events": [
+        "xl-656"
+      ]
+    },
+    {
+      "previous": "Adobe Summit",
+      "events": [
+        "xl-2190"
+      ]
+    },
+    {
+      "previous": "Dublin Tech Summit",
+      "events": [
+        "unverified-98"
+      ]
+    }
+  ],
+  "added": [
+    "legacy-3ed808c69e4b",
+    "legacy-c373c64d1cbd",
+    "legacy-3ecfdaf86abf",
+    "legacy-102cca282669",
+    "legacy-5f584f02c62a",
+    "legacy-988765133219",
+    "legacy-e46e59a24ab2",
+    "legacy-8e495b95f170",
+    "legacy-3d9e2211e0fb",
+    "legacy-4a0e0effe2c8",
+    "legacy-1d1af10ea6f6",
+    "legacy-81b11e1ccea9",
+    "legacy-93289bb66252",
+    "legacy-faac117bfd32",
+    "legacy-fde0181569e7",
+    "legacy-35224ed97b2a",
+    "legacy-787dd11798de",
+    "legacy-d15062347ca3",
+    "legacy-48cd0a2d85d7",
+    "legacy-c2cd54448536",
+    "legacy-0ffa281bbe3c",
+    "legacy-c802022afea7",
+    "legacy-23d62f4c066b",
+    "legacy-13304c2c5afc",
+    "legacy-c7cf6a95955c",
+    "legacy-95101139123c",
+    "legacy-82cb232161b8",
+    "legacy-faab4f969c79",
+    "legacy-6e1ef46ea1b2",
+    "legacy-bf0547404a94",
+    "legacy-df61a8ad4732",
+    "legacy-ca5a4463840f",
+    "legacy-745778d51eec",
+    "legacy-b5b0c24b7d1c",
+    "legacy-6868e96bd57e",
+    "legacy-bd2770a86622",
+    "legacy-1b86edaaf613",
+    "legacy-da82a53d69e1",
+    "legacy-5d649ada28c3",
+    "legacy-d1ed71ac8eaf",
+    "legacy-c2e99e3c6b20",
+    "legacy-27d8d7d8c65a",
+    "legacy-e797b8f84cff",
+    "legacy-882a013625e5",
+    "legacy-279046412089",
+    "legacy-a518f93ca907",
+    "legacy-6ededffe6812",
+    "legacy-385be8da099e",
+    "legacy-8a9c4c83cb8a",
+    "legacy-e1207a903719",
+    "legacy-ef1c735ebdba",
+    "legacy-a15d31d2b3a2",
+    "legacy-ffb54f22faa7",
+    "legacy-94ab658cc185",
+    "legacy-bc53368428b0",
+    "legacy-d28aca454a21",
+    "legacy-4a0282df85d8",
+    "legacy-dbf4d537b7c6",
+    "legacy-3206c2a2cebc",
+    "legacy-6b42f552cd03",
+    "legacy-a1ed7733e9b7",
+    "legacy-bb981a96af0e",
+    "legacy-70bc2c96a89d",
+    "legacy-6d3e745f3ce2",
+    "legacy-2d36f8b99d52",
+    "legacy-7b1a0de507cc",
+    "legacy-78b6f5ae4705",
+    "legacy-af0c7105277a",
+    "legacy-9bfc7086166e",
+    "legacy-65f54d5e9d14",
+    "legacy-b871ac41ba84",
+    "legacy-3a4c2021f12f",
+    "legacy-ab7f136a9c31",
+    "legacy-bf82e3872f48",
+    "legacy-53aa84589053",
+    "legacy-24fdb11db46e",
+    "legacy-e60198f2c34a",
+    "legacy-0c3a049cc503",
+    "legacy-e82351cf5172",
+    "legacy-dd555afab891",
+    "legacy-fba2d3c85e57",
+    "legacy-a4f448a9764c",
+    "legacy-ea23ca391ab1",
+    "legacy-af605c3e4057",
+    "legacy-be93440dbbec",
+    "legacy-a51f4788f0a7",
+    "legacy-292ea10cbab1",
+    "legacy-602865da4521",
+    "legacy-58e5cdf2b44d",
+    "legacy-6be5944d685e",
+    "legacy-2289c07989a0",
+    "legacy-497d3ace36d5",
+    "legacy-b907d85ca53a",
+    "legacy-363ce0b353ab",
+    "legacy-60a22d3bc216",
+    "legacy-e508abbea7d2",
+    "legacy-777c86d04649",
+    "legacy-f3e5dcdfb23b",
+    "legacy-e389a7b8ed76",
+    "legacy-366292fa450f",
+    "legacy-4846177d4ee2",
+    "legacy-f5113251b642",
+    "legacy-2234a79c6d8b",
+    "legacy-269a5fca37c2",
+    "legacy-cd671381e4a9",
+    "legacy-1d5ab5583d6e",
+    "legacy-1d6a4f4777eb",
+    "legacy-9704f672bf3b",
+    "legacy-601f3e7d4182",
+    "legacy-aa90e318ed8c",
+    "legacy-0ad098afc517",
+    "legacy-044139a80a09",
+    "legacy-e3786b474750",
+    "legacy-b84806499c1a",
+    "legacy-b0d28cb8497f",
+    "legacy-dc253e04c999",
+    "legacy-335b9945a06d",
+    "legacy-e135b423d28a",
+    "legacy-86c81be13533",
+    "legacy-35139b8c47ae",
+    "legacy-b21e06af7ac3",
+    "legacy-1d400b72c0b5",
+    "legacy-0214e93e635e",
+    "legacy-831155929e94",
+    "legacy-d455610cac24",
+    "legacy-f0e1b3010e65",
+    "legacy-1ac07f85b0b0",
+    "legacy-f7e1426956d5",
+    "legacy-239cfb19cab8",
+    "legacy-d30303dafbce",
+    "legacy-da945e85bb44"
+  ],
+  "coordinates": {
+    "city": 2377,
+    "country": 174,
+    "unlocated": 293
+  },
+  "followers": 1390
+}
