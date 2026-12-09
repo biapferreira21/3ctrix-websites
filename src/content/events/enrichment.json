@@ -1,0 +1,127 @@
+[
+  {
+    "hosts": [
+      "ces.tech"
+    ],
+    "description": "CES brings consumer and enterprise technology together, from artificial intelligence and robotics to mobility, digital health and connected devices. It is produced by the Consumer Technology Association. The figures below describe the 2026 edition, not a forecast for the next edition.",
+    "metrics": [
+      {
+        "type": "attendance",
+        "value": 148000,
+        "source": "https://www.ces.tech/press-releases/ces-2026-the-future-is-here",
+        "label": "2026 attendance · 148,000+ (pre-audit)",
+        "asOf": "2026-01-09",
+        "scope": "event",
+        "edition": "2026",
+        "qualification": "Organizer-reported, preliminary lower bound"
+      },
+      {
+        "type": "exhibitors",
+        "value": 4100,
+        "source": "https://www.ces.tech/press-releases/ces-2026-the-future-is-here",
+        "label": "2026 exhibitors · 4,100+ (pre-audit)",
+        "asOf": "2026-01-09",
+        "scope": "event",
+        "edition": "2026",
+        "qualification": "Organizer-reported, preliminary lower bound"
+      },
+      {
+        "type": "speakers",
+        "value": 1300,
+        "source": "https://www.ces.tech/press-releases/ces-2026-the-future-is-here",
+        "label": "2026 speakers · 1,300+ (pre-audit)",
+        "asOf": "2026-01-09",
+        "scope": "event",
+        "edition": "2026",
+        "qualification": "Organizer-reported, preliminary lower bound"
+      }
+    ]
+  },
+  {
+    "hosts": [
+      "mwcbarcelona.com"
+    ],
+    "description": "MWC Barcelona brings together the connectivity industry, technology companies and the startup ecosystem around 4YFN. Its programme covers mobile networks, AI and emerging technology. Historical attendance is shown separately from the next edition's dates.",
+    "metrics": [
+      {
+        "type": "attendance",
+        "value": 105000,
+        "source": "https://mwc.vporoom.com/2026-03-05-GSMA-MWC26-Barcelona-closes-20th-anniversary-edition",
+        "label": "2026 attendance · nearly 105,000",
+        "asOf": "2026-03-05",
+        "scope": "event",
+        "edition": "2026",
+        "qualification": "Organizer-reported approximate attendance"
+      }
+    ]
+  },
+  {
+    "hosts": [
+      "raisesummit.com"
+    ],
+    "source": "https://www.raisesummit.com/",
+    "description": "RAISE Summit connects founders, researchers, investors and enterprise leaders around AI leadership, adoption and its practical use. The Paris programme spans the AI stack and sits within RAISE Week, alongside focused gatherings for executives, founders, capital and builders.",
+    "metrics": [
+      {
+        "type": "attendance",
+        "value": 9000,
+        "source": "https://www.raisesummit.com/",
+        "label": "2026 attendance · more than 9,000",
+        "asOf": "2026-12-09",
+        "scope": "event",
+        "edition": "2026",
+        "qualification": "Organizer-reported lower bound for the July 2026 edition; excludes the 2027 attendance forecast"
+      },
+      {
+        "type": "speakers",
+        "value": 350,
+        "source": "https://www.raisesummit.com/",
+        "label": "2026 speakers · more than 350",
+        "asOf": "2026-12-09",
+        "scope": "event",
+        "edition": "2026",
+        "qualification": "Organizer-reported lower bound for the July 2026 edition"
+      }
+    ]
+  },
+  {
+    "hosts": [
+      "machinasummit.com"
+    ],
+    "source": "https://machinasummit.com/",
+    "description": "MACHINA focuses on physical AI and robotics, connecting founders, engineers, companies and investors taking robots from prototypes into deployment. Its programme covers bodies, brains, robots, integration and deployment, from hardware and sensors to factories and supply chains.",
+    "metrics": []
+  },
+  {
+    "hosts": [
+      "stablecon.com"
+    ],
+    "source": "https://stablecon.com/emea/",
+    "description": "Stablecon EMEA brings together the stablecoin and digital asset infrastructure ecosystem, including institutions, issuers, regulators, exchanges and payment providers. Topics include tokenisation, payments, treasury management, remittances and cross-border settlement.",
+    "metrics": []
+  },
+  {
+    "hosts": [
+      "ethcc.io"
+    ],
+    "source": "https://ethcc.io/",
+    "description": "The Ethereum Community Conference brings together the Ethereum ecosystem and the people building the digital economy. Programme themes include core protocol research, cryptography, privacy, security, DeFi, stablecoins, global payments and real-world asset tokenisation.",
+    "metrics": []
+  },
+  {
+    "hosts": [
+      "websummit.com"
+    ],
+    "source": "https://websummit.com/",
+    "description": "Web Summit brings the technology ecosystem to Lisbon, connecting startup founders, established companies, investors, policymakers and media. Its programme spans emerging technology, business and the ideas shaping the industry.",
+    "metrics": []
+  },
+  {
+    "hosts": [
+      "europe.money2020.com"
+    ],
+    "source": "https://europe.money2020.com/",
+    "description": "Money20/20 Europe connects banks, payments companies, technology providers, startups, retail, policymakers and the wider financial ecosystem in Amsterdam. The programme explores fintech, payments, AI, crypto and cybersecurity alongside business meetings and partnerships.",
+    "metrics": []
+  }
+]
