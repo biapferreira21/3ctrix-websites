@@ -43,6 +43,11 @@ let browser;
   assert.ok(
     await page.locator(".ev-detail-actions a").first().getAttribute("href"),
   );
+  assert.ok(
+    !(await page.locator(".ev-source-details").textContent()).includes(
+      "Source:",
+    ),
+  );
   console.log("detail opened");
   const deepLink = page.url();
   assert.ok(new URL(deepLink).searchParams.get("event"));
@@ -103,12 +108,28 @@ let browser;
   await page.getByRole("button", { name: "Calendar", exact: true }).click();
   await page.getByLabel("Jump to month").fill("2027-01");
   assert.equal(await page.locator(".ev-day").count(), 42);
-  await page.locator(".ev-more-day").first().click();
+  const more = page.locator(".ev-more-day").first(),
+    expectedCount = Number(
+      (await more.getAttribute("aria-label")).match(/View all (\d+)/)[1],
+    );
+  await more.click();
+  await page.locator(".ev-day-dialog[open]").waitFor();
+  assert.equal(
+    await page.locator(".ev-day-agenda>button").count(),
+    expectedCount,
+  );
   assert.ok(await page.locator(".ev-day-agenda>button").count());
-  await page.locator(".ev-day-agenda>button").first().click();
-  await page.locator("dialog[open]").waitFor();
+  const lastDayEvent = page.locator(".ev-day-agenda>button").last(),
+    lastTitle = await lastDayEvent.locator("strong").innerText();
+  await lastDayEvent.click();
+  assert.equal(await page.locator("#ev-detail-title").innerText(), lastTitle);
+  await page
+    .locator('.ev-dialog[aria-labelledby="ev-detail-title"][open]')
+    .waitFor();
   await page.screenshot({ path: path.join(out, "event-detail.png") });
   await page.keyboard.press("Escape");
+  await page.screenshot({ path: path.join(out, "calendar-all-events.png") });
+  await page.getByRole("button", { name: "Close day", exact: true }).click();
   await page.screenshot({ path: path.join(out, "calendar.png") });
   console.log("calendar passed");
   await page.getByRole("button", { name: "World map", exact: true }).click();
@@ -117,6 +138,9 @@ let browser;
   const select = page.getByRole("combobox", { name: "Map location" });
   const place = await select.locator("option").nth(1).getAttribute("value");
   await select.selectOption(place);
+  await page
+    .getByRole("button", { name: "Close map events", exact: true })
+    .click();
   assert.equal(
     await page.locator(".ev-map-list-heading h3").innerText(),
     place,
@@ -124,7 +148,26 @@ let browser;
   await page.locator(".ev-place-list>button").first().click();
   await page.locator("dialog[open]").waitFor();
   await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Reset globe", exact: true }).click();
   await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+  await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+  await page.locator(".ev-map-labels>button").first().waitFor();
+  const clusterLabels = page.locator(".ev-map-labels>button");
+  for (let i = 0; i < (await clusterLabels.count()); i++) {
+    if (Number(await clusterLabels.nth(i).locator("b").innerText()) > 1) {
+      await clusterLabels.nth(i).click();
+      break;
+    }
+  }
+  await page.locator(".ev-map-popup").waitFor();
+  assert.ok((await page.locator(".ev-map-popup-list>button").count()) > 1);
+  await page.screenshot({ path: path.join(out, "map-zoom.png") });
+  await page.locator(".ev-map-popup-list>button").last().click();
+  await page.locator("dialog[open]").waitFor();
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("button", { name: "Close map events", exact: true })
+    .click();
   await page.getByRole("button", { name: "Reset globe", exact: true }).click();
   await page.screenshot({ path: path.join(out, "map.png") });
   console.log("map selectors passed");

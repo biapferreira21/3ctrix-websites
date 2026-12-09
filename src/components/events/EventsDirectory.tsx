@@ -153,6 +153,7 @@ export function EventsDirectory({
     [place, setPlace] = useState<string | null>(null),
     [urlReady, setUrlReady] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
+    dayDialog = useRef<HTMLDialogElement>(null),
     methodDialog = useRef<HTMLDialogElement>(null),
     opener = useRef<HTMLElement | null>(null);
   const event = useMemo(
@@ -226,27 +227,21 @@ export function EventsDirectory({
     setMapLimit(60);
   }, [place, filters]);
   useEffect(() => {
-    if (place)
-      document
-        .querySelector(".ev-map-list-heading")
-        ?.scrollIntoView({
-          block: "start",
-          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-            ? "auto"
-            : "smooth",
-        });
-  }, [place]);
-  useEffect(() => {
     if (/^\d{4}-\d{2}$/.test(filters.period)) setMonth(filters.period);
   }, [filters.period]);
   useEffect(() => {
-    if (!event && !method) return;
+    if (!event && !method && !day) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previous;
     };
-  }, [event, method]);
+  }, [event, method, day]);
+  useEffect(() => {
+    const d = dayDialog.current;
+    if (day && !d?.open) d?.showModal();
+    else if (!day && d?.open) d.close();
+  }, [day]);
   useEffect(() => {
     const d = dialog.current;
     if (event && !d?.open) d?.showModal();
@@ -721,7 +716,8 @@ export function EventsDirectory({
                           mapped events
                         </span>
                         <p>
-                          Drag to explore · + / − to zoom · click a location
+                          Drag to explore · scroll or pinch to zoom · click a
+                          location
                         </p>
                       </div>
                     </div>
@@ -866,6 +862,7 @@ export function EventsDirectory({
                               <button
                                 type="button"
                                 className="ev-more-day"
+                                aria-label={`View all ${events.length} events on ${date}`}
                                 onClick={() => setDay(date)}
                               >
                                 +{events.length - 2} more
@@ -880,34 +877,6 @@ export function EventsDirectory({
                       dates need verification. Multi-day events appear on every
                       day.
                     </div>
-                    {day && (
-                      <div className="ev-day-agenda">
-                        <div className="ev-map-list-heading">
-                          <h3>{dateLabel({ start: day, end: day })}</h3>
-                          <button type="button" onClick={() => setDay(null)}>
-                            Close day <X size={13} />
-                          </button>
-                        </div>
-                        {onDay(filtered, day).length ? (
-                          onDay(filtered, day).map((e) => (
-                            <button
-                              type="button"
-                              key={e.id}
-                              onClick={() => openEvent(e.id)}
-                            >
-                              <Category name={e.category} />
-                              <strong>{e.name}</strong>
-                              <span>
-                                {e.city}, {e.country}
-                              </span>
-                              <DateState event={e} />
-                            </button>
-                          ))
-                        ) : (
-                          <p>No events listed for this day.</p>
-                        )}
-                      </div>
-                    )}
                     <div className="ev-calendar-undated">
                       <h3>Still on the horizon</h3>
                       <p>
@@ -1126,10 +1095,6 @@ export function EventsDirectory({
               </p>
               {event.notes && <p>{event.notes}</p>}
               <p>
-                <b>Source:</b> {event.source}
-                {event.alsoListed ? " · " + event.alsoListed : ""}
-              </p>
-              <p>
                 <b>Last recorded check:</b> {event.verifiedAt || "Not recorded"}
                 . The catalogue is a snapshot; verify current details before
                 booking.
@@ -1184,6 +1149,55 @@ export function EventsDirectory({
                 Share event
               </button>
               <span id="ev-copy-message" role="status" />
+            </div>
+          </>
+        )}
+      </dialog>
+      <dialog
+        ref={dayDialog}
+        className="ev-dialog ev-day-dialog"
+        aria-labelledby="ev-day-title"
+        onCancel={() => setDay(null)}
+        onClick={(e) => {
+          if (e.target === dayDialog.current) setDay(null);
+        }}
+      >
+        {day && (
+          <>
+            <div className="ev-dialog-top">
+              <span className="ev-eyebrow">YOUR DAY, EXPLORED</span>
+              <button
+                type="button"
+                aria-label="Close day"
+                onClick={() => setDay(null)}
+              >
+                <X size={19} />
+              </button>
+            </div>
+            <h2 id="ev-day-title">{dateLabel({ start: day, end: day })}</h2>
+            <p className="ev-day-count">
+              {onDay(filtered, day).length} events · select any event to explore
+            </p>
+            <div className="ev-day-agenda">
+              {onDay(filtered, day).length ? (
+                onDay(filtered, day).map((e) => (
+                  <button
+                    type="button"
+                    key={e.id}
+                    onClick={() => openEvent(e.id)}
+                  >
+                    <Category name={e.category} />
+                    <strong>{e.name}</strong>
+                    <span>
+                      {[e.city, e.country].filter(Boolean).join(", ")}
+                    </span>
+                    <DateState event={e} />
+                    <ArrowUpRight size={15} />
+                  </button>
+                ))
+              ) : (
+                <p>No events listed for this day.</p>
+              )}
             </div>
           </>
         )}

@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Minus, Plus, RotateCcw } from "lucide-react";
+import { ArrowUpRight, Minus, Plus, RotateCcw, X } from "lucide-react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { categoryColors, type DirectoryEvent } from "@/lib/events";
+import { categoryColors, dateLabel, type DirectoryEvent } from "@/lib/events";
 
 type Feature = {
   geometry: { type: string; coordinates: number[][][] | number[][][][] };
@@ -39,7 +39,11 @@ export default function EventGlobe({
     cameraRef = useRef<THREE.PerspectiveCamera | null>(null),
     [failed, setFailed] = useState(false),
     [ready, setReady] = useState(false),
-    [hover, setHover] = useState("");
+    [hover, setHover] = useState(""),
+    [activePlace, setActivePlace] = useState<string | null>(null),
+    [labels, setLabels] = useState<
+      { name: string; x: number; y: number; count: number }[]
+    >([]);
   const groups = useMemo(() => {
     const m = new Map<string, DirectoryEvent[]>();
     for (const e of events) {
@@ -51,10 +55,9 @@ export default function EventGlobe({
     }
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [events]);
-  const choose = useRef(onPlace);
   useEffect(() => {
-    choose.current = onPlace;
-  }, [onPlace]);
+    setActivePlace(null);
+  }, [groups]);
   const pick = useRef(onEvent);
   useEffect(() => {
     pick.current = onEvent;
@@ -70,6 +73,7 @@ export default function EventGlobe({
     const abort = new AbortController();
     setFailed(false);
     setReady(false);
+    setLabels([]);
     async function init() {
       try {
         renderer = new THREE.WebGLRenderer({
@@ -77,12 +81,12 @@ export default function EventGlobe({
           alpha: true,
           powerPreference: "low-power",
         });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.8));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.setClearColor(0, 0);
         root!.appendChild(renderer.domElement);
         renderer.domElement.setAttribute("aria-hidden", "true");
         const scene = new THREE.Scene(),
-          camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+          camera = new THREE.PerspectiveCamera(36, 1, 0.005, 100);
         camera.position.copy(point(25, 10, 5.4));
         cameraRef.current = camera;
         const controls = new OrbitControls(camera, renderer.domElement);
@@ -90,10 +94,12 @@ export default function EventGlobe({
           .matches;
         controls.dampingFactor = 0.075;
         controls.enablePan = false;
-        controls.minDistance = 2.6;
+        controls.minDistance = 1.72;
         controls.maxDistance = 7;
         controls.rotateSpeed = 0.55;
-        controls.enableZoom = false;
+        controls.enableZoom = true;
+        controls.zoomSpeed = 0.75;
+        controls.rotateSpeed = 0.45;
         controlsRef.current = controls;
         cleanup = () => controls.dispose();
         const res = await fetch("/events/countries.geojson", {
@@ -103,26 +109,29 @@ export default function EventGlobe({
         const world = (await res.json()) as { features: Feature[] };
         if (disposed) return;
         const canvas = document.createElement("canvas");
-        canvas.width = 2048;
-        canvas.height = 1024;
+        const width = Math.min(4096, renderer.capabilities.maxTextureSize),
+          height = width / 2;
+        canvas.width = width;
+        canvas.height = height;
         const ctx = canvas.getContext("2d");
         if (!ctx) throw Error();
-        ctx.fillStyle = "#f7f3ed";
-        ctx.fillRect(0, 0, 2048, 1024);
-        ctx.strokeStyle = "#ded7cd";
+        ctx.fillStyle = "#f1f5ee";
+        ctx.fillRect(0, 0, width, height);
+        ctx.strokeStyle = "#d8e3d4";
         ctx.lineWidth = 0.6;
         for (let lon = -180; lon <= 180; lon += 30) {
           ctx.beginPath();
-          ctx.moveTo(((lon + 180) / 360) * 2048, 0);
-          ctx.lineTo(((lon + 180) / 360) * 2048, 1024);
+          ctx.moveTo(((lon + 180) / 360) * width, 0);
+          ctx.lineTo(((lon + 180) / 360) * width, height);
           ctx.stroke();
         }
         for (let lat = -60; lat <= 60; lat += 30) {
           ctx.beginPath();
-          ctx.moveTo(0, ((90 - lat) / 180) * 1024);
-          ctx.lineTo(2048, ((90 - lat) / 180) * 1024);
+          ctx.moveTo(0, ((90 - lat) / 180) * height);
+          ctx.lineTo(width, ((90 - lat) / 180) * height);
           ctx.stroke();
         }
+        const borders: number[] = [];
         for (const feature of world.features) {
           const polygons =
             feature.geometry.type === "Polygon"
@@ -132,14 +141,19 @@ export default function EventGlobe({
             ctx.beginPath();
             for (const ring of polygon) {
               ring.forEach(([lon, lat], i) => {
-                const x = ((lon + 180) / 360) * 2048,
-                  y = ((90 - lat) / 180) * 1024;
+                const x = ((lon + 180) / 360) * width,
+                  y = ((90 - lat) / 180) * height;
                 if (!i) ctx.moveTo(x, y);
                 else ctx.lineTo(x, y);
+                if (i && Math.abs(lon - ring[i - 1][0]) < 180) {
+                  const a = point(ring[i - 1][1], ring[i - 1][0], 1.6006),
+                    b = point(lat, lon, 1.6006);
+                  borders.push(a.x, a.y, a.z, b.x, b.y, b.z);
+                }
               });
               ctx.closePath();
             }
-            ctx.fillStyle = "#ded7cb";
+            ctx.fillStyle = "#d5e2cd";
             ctx.fill("evenodd");
             ctx.strokeStyle = "#faf7f1";
             ctx.lineWidth = 1;
@@ -148,12 +162,30 @@ export default function EventGlobe({
         }
         const texture = new THREE.CanvasTexture(canvas);
         texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = Math.min(
+          8,
+          renderer.capabilities.getMaxAnisotropy(),
+        );
         const globe = new THREE.Mesh(
-          new THREE.SphereGeometry(1.6, 64, 48),
+          new THREE.SphereGeometry(1.6, 128, 96),
           new THREE.MeshBasicMaterial({ map: texture }),
         );
         scene.add(globe);
-        const markerGeo = new THREE.SphereGeometry(1, 8, 6),
+        const borderGeometry = new THREE.BufferGeometry();
+        borderGeometry.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute(borders, 3),
+        );
+        const borderLines = new THREE.LineSegments(
+          borderGeometry,
+          new THREE.LineBasicMaterial({
+            color: "#73896f",
+            transparent: true,
+            opacity: 0.38,
+          }),
+        );
+        scene.add(borderLines);
+        const markerGeo = new THREE.SphereGeometry(1, 24, 16),
           markerMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff }),
           markers = new THREE.InstancedMesh(
             markerGeo,
@@ -162,13 +194,6 @@ export default function EventGlobe({
           ),
           dummy = new THREE.Object3D();
         groups.forEach(([, items], i) => {
-          const [lat, lon] = items[0].coordinates!;
-          dummy.position.copy(point(lat, lon, 1.617));
-          dummy.scale.setScalar(
-            Math.min(0.045, 0.016 + Math.log2(items.length + 1) * 0.005),
-          );
-          dummy.updateMatrix();
-          markers.setMatrixAt(i, dummy.matrix);
           markers.setColorAt(
             i,
             new THREE.Color(categoryColors[items[0].category] || "#aa765b"),
@@ -201,6 +226,72 @@ export default function EventGlobe({
         observer = new ResizeObserver(resize);
         observer.observe(root!);
         resize();
+        const updateMarkers = () => {
+          groups.forEach(([, items], i) => {
+            const [lat, lon] = items[0].coordinates!,
+              p = point(lat, lon, 1.601);
+            const pixels =
+              items.length > 1
+                ? Math.min(9, 5 + Math.log2(items.length + 1))
+                : 5;
+            const radius =
+              (2 *
+                Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) *
+                camera.position.distanceTo(p) *
+                pixels) /
+              root!.clientHeight;
+            dummy.position.copy(point(lat, lon, 1.6 + radius * 0.4));
+            dummy.scale.setScalar(radius);
+            dummy.updateMatrix();
+            markers.setMatrixAt(i, dummy.matrix);
+          });
+          markers.instanceMatrix.needsUpdate = true;
+          markers.computeBoundingSphere();
+        };
+        let lastLabelUpdate = 0,
+          lastLabelKey = "";
+        const updateLabels = (time: number) => {
+          if (time - lastLabelUpdate < 80) return;
+          lastLabelUpdate = time;
+          const visible: {
+            name: string;
+            x: number;
+            y: number;
+            count: number;
+          }[] = [];
+          if (camera.position.length() < 4.25) {
+            for (const [name, items] of [...groups].sort(
+              (a, b) => b[1].length - a[1].length,
+            )) {
+              const p = point(
+                items[0].coordinates![0],
+                items[0].coordinates![1],
+                1.61,
+              );
+              if (p.dot(camera.position) < 2.57) continue;
+              const projected = p.project(camera),
+                x = Math.round(((projected.x + 1) * root!.clientWidth) / 2),
+                y = Math.round(((1 - projected.y) * root!.clientHeight) / 2);
+              if (
+                x < 55 ||
+                x > root!.clientWidth - 55 ||
+                y < 85 ||
+                y > root!.clientHeight - 100 ||
+                visible.some(
+                  (v) => Math.abs(v.x - x) < 105 && Math.abs(v.y - y) < 36,
+                )
+              )
+                continue;
+              visible.push({ name, x, y, count: items.length });
+              if (visible.length >= 18) break;
+            }
+          }
+          const key = JSON.stringify(visible);
+          if (key !== lastLabelKey) {
+            lastLabelKey = key;
+            setLabels(visible);
+          }
+        };
         const raycaster = new THREE.Raycaster(),
           mouse = new THREE.Vector2();
         let down = { x: 0, y: 0 };
@@ -223,7 +314,7 @@ export default function EventGlobe({
           if (index !== undefined) {
             const [name, items] = groups[index];
             if (items.length === 1) pick.current(items[0].id);
-            else choose.current(name);
+            else setActivePlace(name);
           }
         };
         const pointerMove = (e: PointerEvent) => {
@@ -254,9 +345,15 @@ export default function EventGlobe({
           if (disposed) return;
           frame = requestAnimationFrame(draw);
           if (visible) {
+            controls.rotateSpeed = Math.max(
+              0.02,
+              Math.min(0.45, (camera.position.length() - 1.6) * 0.18),
+            );
             controls.update();
             if (dirty) {
+              updateMarkers();
               renderer!.render(scene, camera);
+              updateLabels(performance.now());
               dirty = false;
             }
           }
@@ -268,7 +365,7 @@ export default function EventGlobe({
           controls.dispose();
           texture.dispose();
           scene.traverse((o) => {
-            if (o instanceof THREE.Mesh) {
+            if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) {
               o.geometry.dispose();
               const ms = Array.isArray(o.material) ? o.material : [o.material];
               ms.forEach((m) => m.dispose());
@@ -293,7 +390,7 @@ export default function EventGlobe({
     };
   }, [groups]);
   const zoom = (factor: number) => {
-    cameraRef.current?.position.multiplyScalar(factor).clampLength(2.6, 7);
+    cameraRef.current?.position.multiplyScalar(factor).clampLength(1.72, 7);
     controlsRef.current?.update();
   };
   return (
@@ -338,13 +435,74 @@ export default function EventGlobe({
       <div className="ev-globe-tooltip" aria-live="polite">
         {hover}
       </div>
+      <div className="ev-map-labels">
+        {labels.map((label) => (
+          <button
+            type="button"
+            key={label.name}
+            style={{ left: label.x, top: label.y + 9 }}
+            onClick={() => {
+              const items = groups.find((g) => g[0] === label.name)![1];
+              if (items.length === 1) onEvent(items[0].id);
+              else setActivePlace(label.name);
+            }}
+          >
+            {label.name.split(",")[0]} <b>{label.count}</b>
+          </button>
+        ))}
+      </div>
+      {activePlace && (
+        <section
+          className="ev-map-popup"
+          aria-label={`Events in ${activePlace}`}
+        >
+          <div>
+            <h4>{activePlace}</h4>
+            <button
+              type="button"
+              aria-label="Close map events"
+              onClick={() => setActivePlace(null)}
+            >
+              <X size={16} />
+            </button>
+          </div>
+          <p>
+            {groups.find((g) => g[0] === activePlace)?.[1].length} events ·
+            {groups.find((g) => g[0] === activePlace)?.[1][0].precision === "country"
+              ? "approximate country reference"
+              : "city-centre location"}
+          </p>
+          <div className="ev-map-popup-list">
+            {groups
+              .find((g) => g[0] === activePlace)?.[1]
+              .map((e) => (
+                <button type="button" key={e.id} onClick={() => onEvent(e.id)}>
+                  <i style={{ background: categoryColors[e.category] }} />
+                  <strong>{e.name}</strong>
+                  <span>
+                    {e.category} · {dateLabel(e)}
+                  </span>
+                  <ArrowUpRight size={13} />
+                </button>
+              ))}
+          </div>
+        </section>
+      )}
       <label className="ev-place-select">
         Explore a location
         <select
           aria-label="Map location"
           value={selectedPlace || ""}
           onChange={(e) => {
-            if (e.target.value) onPlace(e.target.value);
+            if (e.target.value) {
+              onPlace(e.target.value);
+              setActivePlace(e.target.value);
+              const items = groups.find((g) => g[0] === e.target.value)![1];
+              cameraRef.current?.position.copy(
+                point(items[0].coordinates![0], items[0].coordinates![1], 2.2),
+              );
+              controlsRef.current?.update();
+            }
           }}
         >
           <option value="">Choose a city or country</option>

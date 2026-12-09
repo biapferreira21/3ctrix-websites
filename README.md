@@ -122,7 +122,7 @@ The Worker routes cover `3ctrix.com` and its subpages. Do not commit `.env.local
 
 ## Events explorer
 
-`/events` uses a dated catalogue snapshot in `public/events/catalogue.json`. The interactive globe lazy-loads Three.js and the local Natural Earth map only when needed. A location selector and event list work without WebGL. Search, filters and event deep links are preserved in the URL. Multi-day events appear on every calendar day; Google Calendar links open an explicit save flow.
+`/events` uses a dated catalogue snapshot in `public/events/catalogue.json`. The interactive globe lazy-loads Three.js and the local Natural Earth map only when needed. Vector country boundaries stay crisp on zoom, fixed-size markers reveal city labels, and multi-event city pins open a clickable list within the map. A location selector and event list work without WebGL. Search, filters and event deep links are preserved in the URL. Multi-day events appear on every calendar day; overflow buttons open every event in an accessible day dialog; Google Calendar links open an explicit save flow.
 
 The source workbook supplied on 9 December 2026 contains 2,576 events and 137 separately listed entries requiring verification. The import report accounts for all 447 earlier catalogue entries (including Productized): matched event brands retain the workbook editions; unmatched records remain visible with incomplete facts labelled. Legacy dates without a year are preserved as source text rather than assigned a guessed year. Only public catalogue fields are imported from the earlier CRM. Correspondence, contact emails, relationship status, tasks, commercial terms and private notes are never imported.
 
@@ -136,7 +136,7 @@ The previous seed is optional. Its sibling `relationship-audit.json`, if availab
 
 The reach index is a partial, disclosed discovery heuristic, not a quality ranking: logarithmic normalisation of event/series followers, historical attendance, exhibitors and speakers with weights 50/30/10/10. Missing metrics are excluded from the available-weight average, and coverage is displayed. Parent organisation/community audience is shown separately and excluded. Page scope uses conservative name matching; review classifications when adding sources. Values are snapshots, not a live feed. Event facts and sources are accessible in every detail dialog.
 
-Geography: [GeoNames](https://www.geonames.org/) via geonamescache 2.0.0 (CC BY 4.0); [Natural Earth](https://www.naturalearthdata.com/) 1:110m countries (public domain). City-centre coordinates are approximate. Country reference points are explicitly labelled, and unlocated/online records are kept in the directory. No venue precision is implied.
+Geography: [GeoNames](https://www.geonames.org/) via geonamescache 2.0.0 (CC BY 4.0); [Natural Earth](https://www.naturalearthdata.com/) 1:50m countries (public domain). City-centre coordinates are approximate. Country reference points are explicitly labelled, and unlocated/online records are kept in the directory. No venue precision is implied.
 
 Validation:
 
