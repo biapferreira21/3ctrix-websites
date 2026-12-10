@@ -21,7 +21,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Globe2,
-  Info,
   Layers3,
   ListFilter,
   MapPin,
@@ -807,6 +806,35 @@ export function EventsDirectory({
                 filters.period,
               ) && <small>Unavailable for this date-state filter.</small>}
             </label>
+            {!loading && !error && (
+              <div className="ev-date-coverage" aria-label="Date coverage">
+                <span>Date coverage:</span>
+                {(
+                  ["confirmed", "provisional", "unverified", "tba"] as const
+                ).map((s) => (
+                  <button
+                    type="button"
+                    key={s}
+                    onClick={() => {
+                      if (s === "confirmed") {
+                        patch("period", "upcoming");
+                        patch("confirmed", true);
+                      } else patch("period", s);
+                    }}
+                  >
+                    {fullNumber(coverage[s])}{" "}
+                    {
+                      {
+                        confirmed: "confirmed",
+                        provisional: "provisional",
+                        unverified: "unverified",
+                        tba: "dates TBA",
+                      }[s]
+                    }
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
         <div className="ev-category-strip">
@@ -828,52 +856,6 @@ export function EventsDirectory({
             </button>
           ))}
         </div>
-        <p className="ev-category-note">
-          An event can belong to more than one category.
-        </p>
-        {!loading && !error && (
-          <p className="ev-source-coverage">
-            Listing review:{" "}
-            {eventCount(
-              filtered.filter((e) => e.reviewStatus === "reviewed").length,
-            )}{" "}
-            source-checked ·{" "}
-            {eventCount(
-              filtered.filter((e) => e.reviewStatus === "needs-review").length,
-            )}{" "}
-            awaiting review.
-          </p>
-        )}
-        {!loading && !error && (
-          <div className="ev-date-coverage" aria-label="Date coverage">
-            <span>Date coverage:</span>
-            {(["confirmed", "provisional", "unverified", "tba"] as const).map(
-              (s) => (
-                <button
-                  type="button"
-                  key={s}
-                  onClick={() => {
-                    if (s === "confirmed") {
-                      patch("period", "upcoming");
-                      patch("confirmed", true);
-                    } else patch("period", s);
-                  }}
-                >
-                  {fullNumber(coverage[s])}{" "}
-                  {
-                    {
-                      confirmed: "confirmed",
-                      provisional: "provisional",
-                      unverified: "unverified",
-                      tba: "dates TBA",
-                    }[s]
-                  }
-                </button>
-              ),
-            )}
-            <small>These groups do not overlap.</small>
-          </div>
-        )}
         {loading ? (
           <div className="ev-loading" role="status">
             Loading the events index…
@@ -942,16 +924,6 @@ export function EventsDirectory({
               <>
                 {view === "ranking" && (
                   <>
-                    <div className="ev-ranking-note">
-                      <span>
-                        Reach + community experience, from 0 to 100. Dated
-                        events come first, then the highest index.
-                      </span>
-                      <button type="button" onClick={() => setMethod(true)}>
-                        <Info size={13} />
-                        How relevance works
-                      </button>
-                    </div>
                     <div
                       className="ev-table"
                       role="region"

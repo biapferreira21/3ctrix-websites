@@ -2139,7 +2139,8 @@
   flex-wrap: wrap;
   font-size: 12px;
   color: #535d4d;
-  margin-bottom: 20px;
+  margin: 0;
+  grid-column: 1 / -1;
 }
 .ev-date-coverage button {
   border-bottom: 1px dotted #8fa38a;
