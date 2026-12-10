@@ -10,7 +10,8 @@ test("completed migrations cannot replay KV data after an unsubscribe", async ()
     oldEnv = { ...process.env };
   const subscriptions = new Map(),
     ledger = new Map(),
-    messages = [];
+    messages = [],
+    deletions = [];
   const id = "00000000-0000-4000-8000-000000000001";
   const source = {
     id,
@@ -25,10 +26,13 @@ test("completed migrations cannot replay KV data after an unsubscribe", async ()
   };
   const expires = Math.floor(Date.now() / 1000) + 86400;
   try {
-    cp.execFileSync = (_command, args) =>
-      args.includes("list")
+    cp.execFileSync = (_command, args) => {
+      if (args.includes("delete"))
+        deletions.push(args[args.indexOf("delete") + 1]);
+      return args.includes("list")
         ? JSON.stringify([{ name: "alert:" + id, expiration: expires }])
         : JSON.stringify(source);
+    };
     syncBuiltinESMExports();
     process.argv.push("--apply");
     process.env.SUBSCRIPTIONS_STORAGE = "maintenance";
@@ -70,6 +74,35 @@ test("completed migrations cannot replay KV data after an unsubscribe", async ()
       subscriptions.size,
       0,
       "replaying the old snapshot must not restore the unsubscribed person",
+    );
+    process.argv = [...oldArgs, "--cleanup"];
+    process.env.SUBSCRIPTIONS_STORAGE = "supabase";
+    const savedDigest = ledger.get("cloudflare-kv-v1").source_digest;
+    ledger.get("cloudflare-kv-v1").source_digest = "f".repeat(64);
+    await assert.rejects(
+      import("../scripts/migrate-event-subscriptions.mjs?unsafe-cleanup"),
+      /Cleanup requires/,
+    );
+    assert.equal(
+      deletions.length,
+      0,
+      "an unverified snapshot cannot be deleted",
+    );
+    ledger.get("cloudflare-kv-v1").source_digest = savedDigest;
+    await import("../scripts/migrate-event-subscriptions.mjs?verified-cleanup");
+    assert.equal(deletions.length, 4);
+    assert.ok(deletions.includes("alert:" + id));
+    assert.ok(deletions.includes(source.confirmKey));
+    assert.ok(deletions.includes(source.index));
+    assert.ok(
+      deletions.every((key) =>
+        /^(alert|confirm|unsubscribe|email-event):/.test(key),
+      ),
+    );
+    assert.equal(
+      subscriptions.size,
+      0,
+      "cleanup does not restore unsubscribed records",
     );
     assert.ok(
       messages.every(

@@ -79,8 +79,11 @@ export default function PrivacyPolicyPage() {
         <p>
           Unconfirmed requests expire after 14 days. Active subscriptions expire
           after two years. A sent date notification is retained for 30 days to
-          prevent duplicate delivery. Cloudflare hosts the subscription records
-          and Resend delivers email.
+          prevent duplicate delivery. Supabase stores the subscription records
+          in Frankfurt, Germany. Cloudflare hosts the website and applies
+          short-lived request limits; Resend delivers email. Subscription
+          records are private and are not accessible to visitors or event
+          organisers.
         </p>
       </Section>
       <Section title="7. Cookies and analytics">

@@ -6,11 +6,7 @@ export interface EventKV {
     options?: { expirationTtl?: number },
   ): Promise<void>;
   delete(key: string): Promise<void>;
-  list(options: {
-    prefix: string;
-    cursor?: string;
-    limit?: number;
-  }): Promise<{
+  list(options: { prefix: string; cursor?: string; limit?: number }): Promise<{
     keys: { name: string; expiration?: number }[];
     list_complete: boolean;
     cursor?: string;
@@ -35,6 +31,8 @@ export type SubscriptionEnv = {
   SUBSCRIPTIONS_STORAGE?: string;
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
+  SUPABASE_SUBSCRIPTIONS_GATEWAY?: string;
+  SUPABASE_SUBSCRIPTIONS_TOKEN?: string;
 };
 export interface SubscriptionStore {
   get(id: string): Promise<Subscription | null>;
@@ -193,6 +191,7 @@ export function supabaseSubscriptionStore(
   url: string,
   key: string,
   transport: typeof fetch = fetch,
+  gateway = false,
 ): SubscriptionStore {
   const base = new URL(url);
   if (
@@ -204,17 +203,20 @@ export function supabaseSubscriptionStore(
   )
     throw Error("subscription-store-configuration");
   const headers: Record<string, string> = {
-    apikey: key,
+    [gateway ? "x-trix-subscription-key" : "apikey"]: key,
     "Content-Type": "application/json",
   };
-  if (key.split(".").length === 3) headers.Authorization = "Bearer " + key;
+  if (!gateway && key.split(".").length === 3)
+    headers.Authorization = "Bearer " + key;
   async function request(
     method: string,
     filters: Record<string, string>,
     body?: unknown,
     prefer = "return=representation",
   ) {
-    const target = new URL("/rest/v1/trix_event_subscriptions", base);
+    const target = gateway
+      ? new URL(base.href.replace(/\/$/, "") + "/trix_event_subscriptions")
+      : new URL("/rest/v1/trix_event_subscriptions", base);
     for (const [k, v] of Object.entries(filters)) target.searchParams.set(k, v);
     const response = await transport(target, {
       method,
@@ -331,13 +333,24 @@ export function subscriptionStore(
   env: SubscriptionEnv,
 ): SubscriptionStore | null {
   if (env.SUBSCRIPTIONS_STORAGE === "maintenance") return null;
-  if (env.SUBSCRIPTIONS_STORAGE === "supabase")
+  if (env.SUBSCRIPTIONS_STORAGE === "supabase") {
+    if (env.SUPABASE_SUBSCRIPTIONS_GATEWAY || env.SUPABASE_SUBSCRIPTIONS_TOKEN)
+      return env.SUPABASE_SUBSCRIPTIONS_GATEWAY &&
+        env.SUPABASE_SUBSCRIPTIONS_TOKEN
+        ? supabaseSubscriptionStore(
+            env.SUPABASE_SUBSCRIPTIONS_GATEWAY,
+            env.SUPABASE_SUBSCRIPTIONS_TOKEN,
+            fetch,
+            true,
+          )
+        : null;
     return env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY
       ? supabaseSubscriptionStore(
           env.SUPABASE_URL,
           env.SUPABASE_SERVICE_ROLE_KEY,
         )
       : null;
+  }
   if (env.SUBSCRIPTIONS_STORAGE && env.SUBSCRIPTIONS_STORAGE !== "kv")
     return null;
   return env.EVENTS_STORE ? kvStore(env.EVENTS_STORE) : null;

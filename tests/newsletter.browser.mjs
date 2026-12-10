@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 import assert from "node:assert/strict";
 import { alertRequest } from "../src/lib/event-alerts.ts";
+import { subscriptionStore } from "../src/lib/event-subscriptions.ts";
 const base = process.env.EVENTS_TEST_URL || "http://127.0.0.1:8788";
 const browser = await chromium.launch({
   executablePath: "/usr/bin/chromium",
@@ -11,6 +12,14 @@ const browser = await chromium.launch({
 const records = new Map(),
   emails = [];
 const env = {
+  ...(process.env.SUBSCRIPTIONS_BROWSER_SUPABASE === "1"
+    ? {
+        SUBSCRIPTIONS_STORAGE: "supabase",
+        SUPABASE_SUBSCRIPTIONS_GATEWAY:
+          process.env.SUPABASE_SUBSCRIPTIONS_GATEWAY,
+        SUPABASE_SUBSCRIPTIONS_TOKEN: process.env.SUPABASE_SUBSCRIPTIONS_TOKEN,
+      }
+    : {}),
   RESEND_API_KEY: "mock-only",
   ASSETS: {
     async fetch() {
@@ -32,9 +41,23 @@ const env = {
     },
   },
 };
+const testEmail =
+  process.env.SUBSCRIPTIONS_BROWSER_SUPABASE === "1"
+    ? "integration-" + crypto.randomUUID() + "@example.invalid"
+    : "test@example.com";
+const emailIndex =
+  "email-event:" +
+  Buffer.from(
+    await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(testEmail + "|__newsletter"),
+    ),
+  ).toString("hex");
+const repository = subscriptionStore(env);
+const current = () => repository.findIndex(emailIndex);
 const original = globalThis.fetch;
 globalThis.fetch = async (url, options) => {
-  assert.equal(url, "https://api.resend.com/emails");
+  if (new URL(url).hostname !== "api.resend.com") return original(url, options);
   emails.push(JSON.parse(options.body));
   return Response.json({ id: "mock-email" });
 };
@@ -84,7 +107,7 @@ try {
       .count(),
     0,
   );
-  await page.getByLabel("Email for event updates").fill("test@example.com");
+  await page.getByLabel("Email for event updates").fill(testEmail);
   await page
     .locator(".ev-newsletter")
     .getByRole("checkbox")
@@ -102,9 +125,7 @@ try {
   await page
     .getByRole("heading", { name: "Confirm your newsletter subscription" })
     .waitFor();
-  assert.ok(
-    [...records.values()].some((x) => x.includes('"status":"pending"')),
-  );
+  assert.equal((await current())?.status, "pending");
   // Reproduce a POST target that has lost its query string: the hidden action must recover it.
   await page
     .locator("form")
@@ -115,7 +136,7 @@ try {
   await page
     .getByRole("heading", { name: "Your newsletter subscription is active" })
     .waitFor();
-  assert.ok([...records.values()].some((x) => x.includes('"status":"active"')));
+  assert.equal((await current())?.status, "active");
   await page.reload();
   await page
     .getByRole("heading", { name: "Your subscription is already confirmed" })
@@ -138,7 +159,8 @@ try {
     .getByRole("button", { name: "Unsubscribe", exact: true })
     .click({ force: true });
   await page.getByRole("heading", { name: "You have unsubscribed" }).waitFor();
-  assert.ok(![...records.values()].some((x) => x.includes("test@example.com")));
+  assert.equal(await current(), null);
+  assert.ok(![...records.values()].some((x) => x.includes(testEmail)));
   assert.equal(emails.length, 1);
   console.log(
     "PASS: native mobile newsletter submission, explicit confirmation, stripped-query fallback, reload, missing-link recovery and unsubscribe without JavaScript. No real emails sent.",
@@ -146,4 +168,6 @@ try {
 } finally {
   globalThis.fetch = original;
   await browser.close();
+  const remaining = await current();
+  if (remaining) await repository.remove(remaining);
 }

@@ -1,6 +1,6 @@
 # Private event subscriptions on Supabase
 
-Status: prepared integration, not activated. Production continues to use Cloudflare KV until a dedicated 3C Trix project is connected, its schema is applied and migration is verified. Do not reuse the unrelated project's database implicitly.
+Dedicated project: **3ctrix atlas** (`jvvixaznbjjssghghicw`), organisation **Beatriz Ferreira** (`sclgirgpywyrtgqdmfpf`), Frankfurt (`eu-central-1`). Created on 10 December 2026 on the Free plan. It is separate from the AlphaVote project. Cutover status is recorded below after verification.
 
 ## Model and permissions
 
@@ -14,11 +14,18 @@ RLS is enabled. Both anonymous and authenticated browser roles have their grants
 
 Use Cloudflare server secrets or a private local environment file, never `NEXT_PUBLIC_*`, client components, Git or chat:
 
-- `SUPABASE_URL`: the dedicated project URL.
-- `SUPABASE_SERVICE_ROLE_KEY`: the server-side service-role JWT or Supabase secret key. A publishable key is not sufficient.
+- `SUPABASE_SUBSCRIPTIONS_GATEWAY`: `https://jvvixaznbjjssghghicw.supabase.co/functions/v1/trix-subscriptions`.
+- `SUPABASE_SUBSCRIPTIONS_TOKEN`: a random 256-bit server-to-server credential, held only in Cloudflare secrets and the private migration environment.
+- Optional direct REST setup instead: `SUPABASE_URL` plus `SUPABASE_SERVICE_ROLE_KEY`. A publishable key is not sufficient. Production uses the scoped gateway, so Cloudflare does not hold a project-wide Supabase key.
 - `SUBSCRIPTIONS_STORAGE`: absent or `kv` preserves the current backend; `maintenance` pauses subscription requests and the date-alert task; `supabase` selects the database.
 
 `EVENTS_STORE` remains bound for short-lived rate limits and anonymous website metrics. With the database active, subscriber records and their token mappings are stored in Supabase, not newly written to KV. Configuration/database failures return an error; they never silently switch back to stale KV data.
+
+The Edge Function accepts only authenticated server requests to `trix_event_subscriptions` and `trix_subscription_migrations`. It denies browser-origin requests, exposes no CORS, restricts methods/query parameters, suppresses upstream errors and never returns its Supabase key. `verify_jwt` is false because the function authenticates its own 256-bit key using a constant-time comparison of its SHA-256 digest. The project key stays in Supabase's injected environment (modern secret keys preferred, legacy service-role fallback).
+
+Function source is in `functions/trix-subscriptions`. Deployment additionally requires an ignored `auth-config.json` containing only `{ "tokenHash": "<64-character SHA-256 digest>" }`. Generate a fresh 32-byte base64url token securely, configure its digest, deploy the function, and put the raw token only in Cloudflare's server secret. Never commit or print the raw token. To rotate, pause subscriptions, replace the hash/function and matching Cloudflare token, verify the connection, then resume.
+
+The intentionally policy-free RLS tables produce informational `rls_enabled_no_policy` notices: no browser access is intended. Grants are also revoked from `anon` and `authenticated`.
 
 Resend remains the mail transport. Moving storage does not create campaigns or authorise an editorial send.
 
@@ -27,16 +34,16 @@ Resend remains the mail transport. Moving storage does not create campaigns or a
 1. Connect the Supabase account and create a dedicated 3C Trix project in the intended region/plan. Confirm its identity before applying SQL. Do not incur an unapproved paid plan.
 2. Apply the migration and verify that unauthenticated/browser-role requests cannot read or change either table. Configure the private server credentials in Cloudflare.
 3. Build/deploy the compatible application with the KV backend still selected. Check normal subscription/confirmation/unsubscribe behaviour.
-4. Set the **live Worker** storage mode to `maintenance`. Wait for in-flight requests and KV propagation to settle. Take two stable source inventories before the final snapshot. New requests receive a readable retry message; do not pretend they were accepted.
+4. Set the **live Worker** storage mode to `maintenance`. Wait for in-flight requests and KV propagation to settle. Take two source inventories with identical digests at least 60 seconds apart before the final snapshot. New requests receive a readable retry message; do not pretend they were accepted.
 5. Run the inventory/migration from the repository with authenticated Wrangler. Output is aggregate-only; records remain in memory and temporary private CLI logs are removed. A dry run performs no database writes:
 
    ```bash
    node --experimental-strip-types scripts/migrate-event-subscriptions.mjs
    ```
 
-   With writes paused on the live Worker, securely provide the database credentials and set the local migration environment to `SUBSCRIPTIONS_STORAGE=maintenance`, then run with `--apply`. The local flag is a guard, not a way to pause the live site. The migrator preserves record IDs, states, original unsubscribe tokens, confirmation hashes and actual KV expiry dates. Unknown historical confirmation timestamps remain NULL. It verifies the imported records before marking the one-shot migration complete. No emails are sent and no KV records are automatically deleted.
+   With writes paused on the live Worker, securely provide the database credentials and set the local migration environment to `SUBSCRIPTIONS_STORAGE=maintenance`, then run with `--apply`. Set `SUBSCRIPTIONS_MIGRATION_DIGEST` to the stable inventory digest to reject an intervening change. The local flag is a guard, not a way to pause the live site. The migrator preserves record IDs, states, original unsubscribe tokens, confirmation hashes and actual KV expiry dates. Unknown historical confirmation timestamps remain NULL. It verifies the imported records before marking the one-shot migration complete. No emails are sent and no KV records are automatically deleted.
 6. Switch the live Worker to `supabase` only after verification. Validate existing confirmation/unsubscribe links, duplicate signup handling and the date-alert task. Update the privacy notice to identify Supabase as the subscription processor and retain Cloudflare for site hosting/rate limits/anonymous metrics.
-7. Complete the move by removing the **verified legacy subscription keys only** from KV (`alert:<id>`, the record's `email-event:` and `confirm:` keys, and `unsubscribe:<hash>`). Do not clear the namespace or delete rate/metric keys. Do not leave a second live email store behind after cutover: withdrawal/deletion must apply to the remaining stored copies too. Verify that no legacy email records remain before calling the migration complete.
+7. Complete the move by removing the **verified legacy subscription keys only** from KV (`alert:<id>`, the record's `email-event:` and `confirm:` keys, and `unsubscribe:<hash>`). Do not clear the namespace or delete rate/metric keys. Do not leave a second live email store behind after cutover: withdrawal/deletion must apply to the remaining stored copies too. The migrator implements this guarded cleanup with `--cleanup` and local `SUBSCRIPTIONS_STORAGE=supabase`: it requires the completed migration ledger and the identical source digest before removing any keys. Verify that no legacy email records remain before calling the migration complete.
 
 Never replay a completed migration. Never roll back by simply changing the flag to `kv` after database writes begin: that can lose new signups or restore unsubscribed people. A rollback requires pausing writes, reconciling the current database state back to KV (including removals and original expiries), and verifying it before switching.
 
@@ -49,3 +56,11 @@ npx tsc --noEmit
 ```
 
 The repository tests mock Resend and the Supabase REST boundary; no real recipient is emailed. Tests cover both storage backends, explicit confirmation, duplicate requests, one-off date alerts, deletion, expiry mapping and fail-closed configuration. The SQL has also been applied twice to an isolated PostgreSQL 17 database and checked with `tests/subscriptions.schema.sql` for duplicate prevention, server access, RLS and browser-role isolation. Run that fixture only in a disposable test database with Supabase-equivalent `anon`, `authenticated`, and `service_role BYPASSRLS` roles; it creates/deletes dummy data.
+
+The native mobile browser test can also use the actual private Supabase gateway, with a unique `example.invalid` test address and mocked email delivery:
+
+```bash
+SUBSCRIPTIONS_BROWSER_SUPABASE=1 NODE_USE_ENV_PROXY=1 node --env-file=/path/to/private-server.env --experimental-strip-types tests/newsletter.browser.mjs
+```
+
+It checks confirmation, cancellation and database state, then removes any remaining test subscription. Never run this with a real recipient or replace the mocked Resend transport.
