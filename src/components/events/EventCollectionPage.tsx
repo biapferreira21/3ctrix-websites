@@ -1,14 +1,21 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { eventCount, eventPath, dateLabel, todayISO } from "@/lib/events";
+import {
+  eventCount,
+  eventPath,
+  dateLabel,
+  todayISO,
+  reach,
+  compareEventIndex,
+} from "@/lib/events";
 import type { EventCollection, EventSummary } from "@/lib/event-pages";
 export function EventCollectionPage({
   collection,
   events,
   asOf,
 }: {
-  collection: Pick<EventCollection, "title" | "description">;
+  collection: Pick<EventCollection, "type" | "title" | "description">;
   events: EventSummary[];
   asOf: string;
 }) {
@@ -17,12 +24,13 @@ export function EventCollectionPage({
   useEffect(() => setToday(todayISO()), []);
   const items = events
     .filter((e) => !e.start || (e.end || e.start) >= today)
-    .sort(
-      (a, b) =>
-        (a.start && a.start < today ? today : a.start || "9999").localeCompare(
-          b.start && b.start < today ? today : b.start || "9999",
-        ) || a.name.localeCompare(b.name),
+    .sort((a, b) =>
+      collection.type === "month"
+        ? (a.start || "9999").localeCompare(b.start || "9999") ||
+          a.name.localeCompare(b.name)
+        : compareEventIndex(a, b, today),
     );
+
   return (
     <>
       <nav className="ev-breadcrumb" aria-label="Breadcrumb">
@@ -45,7 +53,9 @@ export function EventCollectionPage({
                 .join(", ") || "Location TBA"}
             </span>
             <span>{dateLabel(e)}</span>
-            <small>{e.topics.join(" · ")}</small>
+            <small>
+              {e.topics.join(" · ")} · Index {reach(e).score}/100
+            </small>
           </Link>
         ))}
       </div>

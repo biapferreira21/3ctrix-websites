@@ -96,6 +96,7 @@ export default async function EventRoute({
       ) : (
         <EventCollectionPage
           collection={{
+            type: collection!.type,
             title: collection!.title,
             description: collection!.description,
           }}
@@ -113,6 +114,7 @@ export default async function EventRoute({
                 end,
                 topics,
                 dateStatus,
+                reachIndex,
               }) => ({
                 id,
                 slug,
@@ -124,6 +126,7 @@ export default async function EventRoute({
                 end,
                 topics,
                 dateStatus,
+                reachIndex,
               }),
             )}
           asOf={todayISO()}

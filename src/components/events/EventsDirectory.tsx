@@ -37,7 +37,6 @@ import {
   filterEvents,
   metricNames,
   monthDays,
-  numberLabel,
   onDay,
   reach,
   safeURL,
@@ -52,7 +51,6 @@ import {
   eventCount,
   pageFromQuery,
   initialEventFilters,
-  rankingMetrics,
   audienceSignal,
   eventPath,
 } from "@/lib/events";
@@ -128,31 +126,22 @@ function DateState({ event }: { event: DirectoryEvent }) {
 }
 function Reach({ event }: { event: DirectoryEvent }) {
   const r = reach(event);
-  return r.score === null ? (
-    <span className="ev-unmeasured">
-      {r.signals ? (
-        <>
-          Insufficient data<small>{r.signals}/4 signals</small>
-        </>
-      ) : (
-        "Not measured"
-      )}
-    </span>
-  ) : (
+  return (
     <span
       className="ev-reach"
-      title={
-        "Recorded signals: " +
-        rankingMetrics(event)
-          .map((m) => metricNames[m.type] + ": " + fullNumber(m.value))
-          .join("; ")
-      }
+      title="Event index out of 100. Missing inputs contribute no points; 0 means no comparable data."
     >
       <b>{r.score}</b>
       <span className="ev-reach-track">
         <i style={{ width: r.score + "%" }} />
       </span>
-      <small>{r.signals}/4 signals</small>
+      <small>
+        {r.signals === 0
+          ? "No data"
+          : r.signals < 2
+            ? "Limited data"
+            : "Recorded data"}
+      </small>
     </span>
   );
 }
@@ -178,7 +167,7 @@ export function EventsDirectory({
     [attempt, setAttempt] = useState(0);
   const [view, setView] = useState<View>("ranking"),
     [filters, setFilters] = useState(initialFilters),
-    [sort, setSort] = useState("date"),
+    [sort, setSort] = useState("reach"),
     [page, setPage] = useState(0),
     [advanced, setAdvanced] = useState(false);
   const [selected, setSelected] = useState<string | null>(null),
@@ -220,7 +209,12 @@ export function EventsDirectory({
       );
       setPage(pageFromQuery(p.get("page")));
       setSelected(p.get("event"));
-      setSort(p.get("sort") || "date");
+      const requestedSort = p.get("sort") || "reach";
+      setSort(
+        ["reach", "attendance", "date", "name"].includes(requestedSort)
+          ? requestedSort
+          : "reach",
+      );
     };
     read();
     setUrlReady(true);
@@ -239,7 +233,7 @@ export function EventsDirectory({
     if (filters.region) p.set("region", filters.region);
     if (filters.verification) p.set("verification", filters.verification);
     if (filters.confirmed) p.set("confirmed", "1");
-    if (sort !== "date") p.set("sort", sort);
+    if (sort !== "reach") p.set("sort", sort);
     if (selected) p.set("event", selected);
     if (page > 0) p.set("page", String(page + 1));
     history.replaceState(null, "", location.pathname + (p.size ? "?" + p : ""));
@@ -446,9 +440,7 @@ export function EventsDirectory({
       }}
     >
       {index !== undefined && (
-        <span className="ev-rank">
-          {reach(e).score === null ? "—" : String(index + 1).padStart(2, "0")}
-        </span>
+        <span className="ev-rank">{String(index + 1).padStart(2, "0")}</span>
       )}
       <span className="ev-event-cell">
         <span>
@@ -474,7 +466,7 @@ export function EventsDirectory({
       </span>
       <span className="ev-table-audience">
         {(() => {
-          const metric = audienceSignal(e, sort);
+          const metric = sort === "attendance" ? audienceSignal(e) : undefined;
           return metric ? (
             <>
               <b>{fullNumber(metric.value)}</b>
@@ -485,7 +477,10 @@ export function EventsDirectory({
             </>
           ) : (
             <span className="ev-unmeasured">
-              {e.sharedSeriesWith ? "Shared series audience" : "Not recorded"}
+              <>
+                <b>{reach(e).signals}/4</b>
+                <small>Recorded signals</small>
+              </>
             </span>
           );
         })()}
@@ -878,8 +873,7 @@ export function EventsDirectory({
                       setSort(e.target.value);
                     }}
                   >
-                    <option value="reach">Relevance · reach index</option>
-                    <option value="audience">Event / series followers</option>
+                    <option value="reach">Event index</option>
                     <option value="attendance">Previous attendance</option>
                     <option value="date">Next date</option>
                     <option value="name">A–Z</option>
@@ -902,8 +896,9 @@ export function EventsDirectory({
                   <>
                     <div className="ev-ranking-note">
                       <span>
-                        Signals: recorded followers, previous attendance,
-                        exhibitors and speakers. Missing data is not zero.
+                        Every event has an index from 0 to 100. Dated events
+                        come first, then the highest index. 0 means no
+                        comparable data.
                       </span>
                       <button type="button" onClick={() => setMethod(true)}>
                         <Info size={13} />
@@ -923,9 +918,9 @@ export function EventsDirectory({
                         <span>
                           {sort === "attendance"
                             ? "Previous attendance"
-                            : "Audience signal"}
+                            : "Data coverage"}
                         </span>
-                        <span>Reach index</span>
+                        <span>Event index</span>
                         <span />
                       </div>
                       {sorted
@@ -1335,39 +1330,40 @@ export function EventsDirectory({
               <div className="ev-score-summary">
                 <Reach event={event} />
                 <p>
-                  {reach(event).score === null
-                    ? "Insufficient data for a comparable reach index."
-                    : "Reach index · a discovery signal, not a quality rating."}
+                  Event index · a discovery signal, not a quality rating.
+                  Incomplete data receives fewer points.
                 </p>
               </div>
               {event.metrics.length ? (
-                event.metrics.map((m, i) => (
-                  <div className="ev-metric" key={i}>
-                    <div>
-                      <strong>{fullNumber(m.value)}</strong>
-                      <span>{metricNames[m.type]}</span>
+                event.metrics
+                  .filter((m) => m.type !== "linkedin")
+                  .map((m, i) => (
+                    <div className="ev-metric" key={i}>
+                      <div>
+                        <strong>{fullNumber(m.value)}</strong>
+                        <span>{metricNames[m.type]}</span>
+                      </div>
+                      <div>
+                        <External href={m.source}>
+                          {m.label || "View source"}
+                        </External>
+                        <small>
+                          {m.scope === "organizer"
+                            ? "Organisation / network — excluded from index"
+                            : m.scope === "series"
+                              ? "Event series — not this local edition"
+                              : "Event page / edition"}{" "}
+                          · {m.edition ? `Edition ${m.edition} · ` : ""}as of{" "}
+                          {m.asOf}
+                        </small>
+                        {m.qualification && <small>{m.qualification}</small>}
+                      </div>
                     </div>
-                    <div>
-                      <External href={m.source}>
-                        {m.label || "View source"}
-                      </External>
-                      <small>
-                        {m.scope === "organizer"
-                          ? "Organisation / network — excluded from index"
-                          : m.scope === "series"
-                            ? "Event series — not this local edition"
-                            : "Event page / edition"}{" "}
-                        · {m.edition ? `Edition ${m.edition} · ` : ""}as of{" "}
-                        {m.asOf}
-                      </small>
-                      {m.qualification && <small>{m.qualification}</small>}
-                    </div>
-                  </div>
-                ))
+                  ))
               ) : (
                 <p className="ev-footnote">
-                  Audience metrics have not been collected for this event.
-                  Missing data does not mean low relevance.
+                  Social follower counts are kept internal. The event index
+                  summarises the available inputs; 0 means no comparable data.
                 </p>
               )}
             </section>
@@ -1500,24 +1496,28 @@ export function EventsDirectory({
         </div>
         <h2 id="ev-method-title">An index, not a verdict.</h2>
         <p>
-          Relevance depends on your interests. The reach index helps you
-          discover events with a recorded audience; it does not measure
-          programme quality, credibility or the value of attending.
+          Every event has an index from 0 to 100 to help you explore the
+          directory. It is a discovery signal, not a rating of quality or a
+          prediction of attendance.
         </p>
         <h3>What goes into the number?</h3>
         <p>
-          Four possible signals: event or series LinkedIn followers (weight 50),
-          previous attendance (30), exhibitors (10) and speakers (10). Each uses
-          a logarithmic scale, capped at 1 million followers, 200,000 attendees,
-          10,000 exhibitors or 5,000 speakers. We average only the signals
-          available, using those weights.
+          The index combines recorded event or series social reach (up to 50
+          points), historical attendance (30), exhibitors (10) and speakers
+          (10). Social follower counts are retained internally and are not
+          published on this website.
         </p>
         <p>
-          Fewer than two signals means “Insufficient data”. More coverage makes
-          the index more useful. Missing values are never presented as zero.
-          Organisation and global community followers are displayed for context
-          and excluded from the index. Series counts describe the whole series,
-          not an individual city edition.
+          Each input uses a logarithmic scale. Missing inputs add no points, so
+          an event with only one input cannot receive a near-perfect score. A
+          score of 0 means no comparable evidence is available; it does not mean
+          the event has no audience. Data coverage is shown separately.
+        </p>
+        <p>
+          Organisation and global community audience is excluded. Shared series
+          audience contributes once, on the next dated edition. The default
+          order puts dated events first, then sorts by index and uses the next
+          date to break ties.
         </p>
         <h3>How to use the directory</h3>
         <p>
@@ -1533,10 +1533,8 @@ export function EventsDirectory({
           programme and booking conditions.
         </p>
         <p>
-          Events can cover several topics, so category totals overlap. A shared
-          series audience is counted once across its editions. The reach index
-          is shown only when at least two comparable signals are available;
-          missing data is not zero.
+          Events can cover several topics, so category totals overlap. Every
+          edition keeps its own index, date status and official links.
         </p>
         <p>
           The map uses{" "}

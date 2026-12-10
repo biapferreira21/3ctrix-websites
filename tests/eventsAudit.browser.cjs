@@ -46,6 +46,10 @@ fs.mkdirSync(out, { recursive: true });
       html = await response.text();
     assert.equal(response.status(), 200);
     assert.ok(html.includes("Web Summit"));
+    assert.ok(html.includes("/100"));
+    assert.ok(!html.includes('followers\\":'));
+    assert.ok(!html.includes('followers":'));
+
     assert.ok(html.includes('property="og:image"'));
     assert.ok(html.includes("/events/og/" + web.slug + ".webp"));
     assert.equal(

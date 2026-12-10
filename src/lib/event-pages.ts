@@ -22,6 +22,7 @@ export type EventSummary = Pick<
   | "end"
   | "topics"
   | "dateStatus"
+  | "reachIndex"
 >;
 export type EventCollection = {
   slug: string;

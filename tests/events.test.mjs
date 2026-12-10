@@ -51,7 +51,14 @@ test("all workbook entries and all previous catalogue entries are accounted for 
     137,
   );
   assert.equal(report.previousMatched + report.previousAdded, 447);
-  assert.equal(events.filter((e) => e.followers !== null).length, 1389);
+  assert.ok(events.every((e) => !("followers" in e)));
+  const stored = JSON.parse(
+    readFileSync("src/content/events/social-audience.json"),
+  );
+  assert.equal(
+    Object.values(stored).filter((e) => e.followers !== null).length,
+    1389,
+  );
   for (const e of events) {
     assert.ok(e.name);
     assert.ok(e.description);
@@ -78,18 +85,21 @@ test("all workbook entries and all previous catalogue entries are accounted for 
   ]) {
     const e = events.find((e) => e.name === name);
     assert.equal(e.audienceScope, "organizer", name);
-    assert.equal(reach(e).score, null, name);
+    assert.ok(Number.isInteger(reach(e).score), name);
   }
 });
-test("reach preserves missingness, excludes parent organisations and uses only disclosed measured signals", () => {
-  const e = { ...events[0], metrics: [] };
-  assert.deepEqual(reach(e), { score: null, signals: 0 });
+test("index has a numeric baseline, discounts incomplete data and excludes organisation metrics", () => {
+  const e = { ...events[0], reachIndex: undefined, metrics: [] };
+  assert.deepEqual(reach(e), { score: 0, signals: 0 });
   e.metrics = [{ type: "linkedin", value: 1_000_000, scope: "organizer" }];
-  assert.deepEqual(reach(e), { score: null, signals: 0 });
+  assert.deepEqual(reach(e), { score: 0, signals: 0 });
   e.metrics.push({ type: "attendance", value: 200_000, scope: "event" });
-  assert.deepEqual(reach(e), { score: null, signals: 1 });
+  assert.deepEqual(reach(e), { score: 30, signals: 1 });
   e.metrics = [{ type: "linkedin", value: 0, scope: "event" }];
-  assert.deepEqual(reach(e), { score: null, signals: 1 });
+  assert.deepEqual(reach(e), { score: 0, signals: 1 });
+  e.metrics = [{ type: "linkedin", value: 1_000_000, scope: "event" }];
+  assert.deepEqual(reach(e), { score: 50, signals: 1 });
+
   const low = {
       ...e,
       id: "low",
@@ -268,6 +278,7 @@ test("canonical places, aliases and reviewed rebrands retain every source and wo
 test("reach counts each kind of signal once after duplicate records are merged", () => {
   const e = {
     ...events[0],
+    reachIndex: undefined,
     metrics: [
       { type: "linkedin", value: 100, scope: "event", asOf: "2025" },
       { type: "linkedin", value: 200, scope: "series", asOf: "2026" },

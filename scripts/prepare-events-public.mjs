@@ -2,10 +2,36 @@ import fs from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import path from "node:path";
+import {
+  calculateEventIndex,
+  eligibleIndexMetrics,
+} from "../src/lib/event-index.mjs";
 const root = process.cwd(),
   file = path.join(root, "public/events/catalogue.json");
 const events = JSON.parse(await fs.readFile(file, "utf8"));
 const today = new Date().toISOString().slice(0, 10);
+// Build-only source data is never read by application routes or copied to assets.
+const audienceFile = "src/content/events/social-audience.json";
+let audience = {};
+try {
+  audience = JSON.parse(await fs.readFile(audienceFile, "utf8"));
+} catch {}
+for (const e of events) {
+  if ("followers" in e || e.metrics.some((m) => m.type === "linkedin"))
+    audience[e.id] = {
+      followers: e.followers ?? null,
+      metrics: e.metrics.filter((m) => m.type === "linkedin"),
+    };
+  const stored = audience[e.id];
+  if (stored) {
+    e.followers = stored.followers;
+    e.metrics = [
+      ...e.metrics.filter((m) => m.type !== "linkedin"),
+      ...stored.metrics,
+    ];
+  }
+}
+
 let history = {};
 try {
   history = JSON.parse(
@@ -241,6 +267,23 @@ for (const [base, list] of bases)
     e.slug = history[e.id]?.slug || e.slug || value;
     used.add(e.slug);
   }
+for (const e of events) {
+  e.reachIndex = {
+    ...calculateEventIndex(
+      eligibleIndexMetrics(e.metrics, !!e.sharedSeriesWith),
+    ),
+    version: 2,
+  };
+  delete e.followers;
+  e.metrics = e.metrics.filter((m) => m.type !== "linkedin");
+}
+await fs.writeFile(audienceFile, JSON.stringify(audience) + "\n");
+// Restoring private inputs and reassigning series keys must not change public
+// property order or modification dates on an otherwise unchanged rebuild.
+for (let i = 0; i < events.length; i++)
+  events[i] = Object.fromEntries(
+    Object.entries(events[i]).sort(([a], [b]) => a.localeCompare(b)),
+  );
 for (const e of events) {
   const { updatedAt, ...content } = e;
   const hash = crypto

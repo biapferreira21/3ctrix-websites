@@ -25,8 +25,29 @@ fs.mkdirSync(out, { recursive: true });
     await page.goto(base + "/events");
     await page.locator(".ev-row").first().waitFor();
     assert.equal(await page.locator(".ev-row").count(), 30);
-    assert.equal(await page.getByLabel("Sort events").inputValue(), "date");
+    assert.equal(await page.getByLabel("Sort events").inputValue(), "reach");
     assert.equal(await page.locator(".ev-monogram").count(), 0);
+    const publicCatalogue = await (
+      await page.request.get(base + "/events/catalogue.json")
+    ).json();
+    assert.ok(
+      publicCatalogue.every(
+        (e) =>
+          !("followers" in e) && !e.metrics.some((m) => m.type === "linkedin"),
+      ),
+    );
+    const scores = await page.locator(".ev-row .ev-reach b").allTextContents();
+    assert.equal(scores.length, 30);
+    assert.ok(scores.every((s) => /^\d+$/.test(s) && Number(s) <= 100));
+    assert.ok(scores.every((s, i) => !i || Number(s) <= Number(scores[i - 1])));
+    assert.equal(
+      await page
+        .getByLabel("Sort events")
+        .locator('option[value="audience"]')
+        .count(),
+      0,
+    );
+
     await page.screenshot({ path: path.join(out, "ranking.png") });
     const hero = await page.locator(".ev-hero-stat>b").innerText();
     assert.equal(
