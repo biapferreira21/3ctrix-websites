@@ -158,3 +158,7 @@ out.write_text(json.dumps(events,ensure_ascii=False,separators=(',',':'))+'\n')
 report=dict(importedAt='2026-12-09',workbook=Path(sys.argv[1]).name,workbookEvents=2576,unverifiedEvents=137,total=len(events),previousMatched=len(matches),previousAdded=len(added),matched=matches,added=added,coordinates=dict(collections.Counter(e['precision'] for e in events)),followers=sum(e['followers'] is not None for e in events))
 (ROOT/'src/content/events/import-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
 print({k:v for k,v in report.items() if k not in ['matched','added']})
+
+# Keep counts, aliases and canonical geography in sync with the public data.
+import subprocess
+subprocess.run([sys.executable,str(ROOT/'scripts/normalise-events.py')],check=True)

@@ -22,6 +22,11 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import {
+  CalendarDownload,
+  EventPracticalDetails,
+} from "./EventPracticalDetails";
+import { EventCorrection } from "./EventCorrection";
+import {
   calendarLink,
   categories,
   categoryColors,
@@ -37,6 +42,13 @@ import {
   todayISO,
   type DirectoryEvent,
   type EventFilters,
+  coherentFilters,
+  dateBucket,
+  dateCounts,
+  ongoing,
+  eventCount,
+  pageFromQuery,
+  initialEventFilters,
 } from "@/lib/events";
 
 const EventGlobe = dynamic(() => import("./EventGlobe"), {
@@ -47,19 +59,12 @@ const EventGlobe = dynamic(() => import("./EventGlobe"), {
 });
 const views = [
   { id: "ranking", label: "Ranking", icon: Trophy },
-  { id: "map", label: "World map", icon: Globe2 },
+  { id: "map", label: "Map", icon: Globe2 },
   { id: "calendar", label: "Calendar", icon: CalendarDays },
   { id: "categories", label: "Categories", icon: Layers3 },
 ] as const;
 type View = (typeof views)[number]["id"];
-const initialFilters: EventFilters = {
-  search: "",
-  category: "",
-  country: "",
-  period: "upcoming",
-  confirmed: false,
-  format: "",
-};
+const initialFilters = initialEventFilters;
 const fullNumber = (n: number) => new Intl.NumberFormat("en-GB").format(n);
 function External({
   href,
@@ -107,7 +112,7 @@ function DateState({ event }: { event: DirectoryEvent }) {
     </span>
   ) : (
     <span className="ev-date-state">
-      {event.dateStatus === "tba"
+      {!event.start
         ? "To be announced"
         : event.dateStatus === "unverified"
           ? "Needs verification"
@@ -120,7 +125,16 @@ function Reach({ event }: { event: DirectoryEvent }) {
   return r.score === null ? (
     <span className="ev-unmeasured">Not measured</span>
   ) : (
-    <span className="ev-reach">
+    <span
+      className="ev-reach"
+      title={
+        "Recorded signals: " +
+        event.metrics
+          .filter((m) => m.scope !== "organizer")
+          .map((m) => metricNames[m.type] + ": " + fullNumber(m.value))
+          .join("; ")
+      }
+    >
       <b>{r.score}</b>
       <span className="ev-reach-track">
         <i style={{ width: r.score + "%" }} />
@@ -131,11 +145,17 @@ function Reach({ event }: { event: DirectoryEvent }) {
 }
 
 export function EventsDirectory({
-  total,
-  measured,
+  metadataSnapshot,
 }: {
-  total: number;
-  measured: number;
+  metadataSnapshot: {
+    snapshotAt: string;
+    updatedAt: string;
+    total: number;
+    sourceRecords: number;
+    origins: Record<string, number>;
+    measured: number;
+    sha256: string;
+  };
 }) {
   const [data, setData] = useState<DirectoryEvent[]>([]),
     [error, setError] = useState(""),
@@ -147,6 +167,8 @@ export function EventsDirectory({
     [page, setPage] = useState(0),
     [advanced, setAdvanced] = useState(false);
   const [selected, setSelected] = useState<string | null>(null),
+    [correction, setCorrection] = useState<string | null>(null),
+    [today, setToday] = useState(todayISO()),
     [method, setMethod] = useState(false),
     [month, setMonth] = useState(todayISO().slice(0, 7)),
     [day, setDay] = useState<string | null>(null),
@@ -157,7 +179,10 @@ export function EventsDirectory({
     methodDialog = useRef<HTMLDialogElement>(null),
     opener = useRef<HTMLElement | null>(null);
   const event = useMemo(
-    () => data.find((e) => e.id === selected),
+    () =>
+      data.find(
+        (e) => e.id === selected || e.aliasIds?.includes(selected || ""),
+      ),
     [data, selected],
   );
   const [mapLimit, setMapLimit] = useState(60);
@@ -166,15 +191,18 @@ export function EventsDirectory({
       const p = new URLSearchParams(location.search);
       const v = p.get("view");
       if (views.some((x) => x.id === v)) setView(v as View);
-      setFilters({
-        ...initialFilters,
-        search: p.get("q") || "",
-        category: p.get("category") || "",
-        country: p.get("country") || "",
-        period: p.get("period") ?? "upcoming",
-        format: p.get("format") || "",
-        confirmed: p.get("confirmed") === "1",
-      });
+      setFilters(
+        coherentFilters({
+          ...initialFilters,
+          search: p.get("q") || "",
+          category: p.get("category") || "",
+          country: p.get("country") || "",
+          period: p.get("period") ?? "upcoming",
+          format: p.get("format") || "",
+          confirmed: p.get("confirmed") === "1",
+        }),
+      );
+      setPage(pageFromQuery(p.get("page")));
       setSelected(p.get("event"));
       setSort(p.get("sort") || "reach");
     };
@@ -184,7 +212,7 @@ export function EventsDirectory({
     return () => window.removeEventListener("popstate", read);
   }, []);
   useEffect(() => {
-    if (!urlReady) return;
+    if (!urlReady || loading) return;
     const p = new URLSearchParams();
     if (view !== "ranking") p.set("view", view);
     if (filters.search) p.set("q", filters.search);
@@ -195,13 +223,20 @@ export function EventsDirectory({
     if (filters.confirmed) p.set("confirmed", "1");
     if (sort !== "reach") p.set("sort", sort);
     if (selected) p.set("event", selected);
+    if (page > 0) p.set("page", String(page + 1));
     history.replaceState(null, "", location.pathname + (p.size ? "?" + p : ""));
-  }, [urlReady, view, filters, sort, selected]);
+  }, [urlReady, loading, view, filters, sort, selected, page]);
+  useEffect(() => {
+    const timer = setInterval(() => setToday(todayISO()), 60000);
+    return () => clearInterval(timer);
+  }, []);
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError("");
-    fetch("/events/catalogue.json", { signal: controller.signal })
+    fetch("/events/catalogue.json?v=" + metadataSnapshot.sha256.slice(0, 16), {
+      signal: controller.signal,
+    })
       .then((r) => {
         if (!r.ok) throw Error();
         return r.json();
@@ -217,9 +252,8 @@ export function EventsDirectory({
         }
       });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, metadataSnapshot.sha256]);
   useEffect(() => {
-    setPage(0);
     setPlace(null);
     setDay(null);
   }, [filters, sort]);
@@ -230,13 +264,13 @@ export function EventsDirectory({
     if (/^\d{4}-\d{2}$/.test(filters.period)) setMonth(filters.period);
   }, [filters.period]);
   useEffect(() => {
-    if (!event && !method && !day) return;
+    if (!event && !method && !day && !correction) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previous;
     };
-  }, [event, method, day]);
+  }, [event, method, day, correction]);
   useEffect(() => {
     const d = dayDialog.current;
     if (day && !d?.open) d?.showModal();
@@ -260,10 +294,58 @@ export function EventsDirectory({
     setSelected(null);
     requestAnimationFrame(() => opener.current?.focus());
   };
-  const patch = (key: keyof EventFilters, value: string | boolean) =>
-    setFilters((f) => ({ ...f, [key]: value }));
-  const filtered = useMemo(() => filterEvents(data, filters), [data, filters]),
-    sorted = useMemo(() => sortEvents(filtered, sort), [filtered, sort]);
+  const patch = (key: keyof EventFilters, value: string | boolean) => {
+    setPage(0);
+    setFilters((f) =>
+      coherentFilters({
+        ...f,
+        [key]: value,
+        ...(key === "confirmed" &&
+        value === true &&
+        ["tba", "provisional", "unverified"].includes(f.period)
+          ? { period: "upcoming" }
+          : {}),
+      }),
+    );
+  };
+  const resetFilters = () => {
+    setPage(0);
+    setFilters(initialFilters);
+  };
+  const filtered = useMemo(
+      () => filterEvents(data, filters, today),
+      [data, filters, today],
+    ),
+    sorted = useMemo(
+      () => sortEvents(filtered, sort, today),
+      [filtered, sort, today],
+    );
+  const baseEvents = useMemo(
+    () => filterEvents(data, initialFilters, today),
+    [data, today],
+  );
+  const coverage = dateCounts(
+    filterEvents(
+      data,
+      {
+        ...filters,
+        period:
+          filters.period === ""
+            ? ""
+            : /^\d{4}-\d{2}$/.test(filters.period)
+              ? filters.period
+              : "upcoming",
+        confirmed: false,
+      },
+      today,
+    ),
+  );
+  useEffect(() => {
+    if (!loading)
+      setPage((p) =>
+        Math.min(p, Math.max(0, Math.ceil(filtered.length / 30) - 1)),
+      );
+  }, [loading, filtered.length]);
   const mapEvents = place
     ? filtered.filter(
         (e) =>
@@ -292,7 +374,7 @@ export function EventsDirectory({
     [data],
   );
   const count = (name: string) =>
-    data.filter((e) => e.topics.includes(name)).length;
+    baseEvents.filter((e) => e.topics.includes(name)).length;
   const activeFilters = !!(
     filters.category ||
     filters.country ||
@@ -354,21 +436,45 @@ export function EventsDirectory({
       <span className="ev-table-date">
         {dateLabel(e)}
         <DateState event={e} />
+        {ongoing(e, today) && (
+          <small className="ev-ongoing">
+            In progress · ends {dateLabel({ start: e.end, end: e.end })}
+          </small>
+        )}
       </span>
       <span className="ev-table-audience">
-        {e.followers !== null ? (
+        {sort === "attendance" ? (
+          (() => {
+            const metric = e.metrics.find(
+              (m) => m.type === "attendance" && m.scope !== "organizer",
+            );
+            return metric ? (
+              <>
+                <b title={fullNumber(metric.value)}>
+                  {fullNumber(metric.value)}
+                </b>
+                <small>
+                  Previous attendance
+                  {metric.edition ? " · " + metric.edition : ""}
+                </small>
+              </>
+            ) : (
+              <span className="ev-unmeasured">Not recorded</span>
+            );
+          })()
+        ) : e.followers !== null ? (
           <>
-            <b>{numberLabel(e.followers)}</b>
+            <b title={fullNumber(e.followers)}>{fullNumber(e.followers)}</b>
             <small>
               {e.audienceScope === "organizer"
                 ? "Organisation page"
                 : e.audienceScope === "series"
-                  ? "Series page"
+                  ? "Series followers"
                   : "LinkedIn followers"}
             </small>
           </>
         ) : (
-          <span className="ev-unmeasured">Not available</span>
+          <span className="ev-unmeasured">Not recorded</span>
         )}
       </span>
       <Reach event={e} />
@@ -452,8 +558,29 @@ export function EventsDirectory({
             </p>
           </div>
           <div className="ev-hero-stat">
-            <b>{fullNumber(total)}</b>
-            <span>events. One place to explore.</span>
+            <b>{loading ? "…" : fullNumber(filtered.length)}</b>
+            <span>
+              {activeFilters ? "matching events" : "upcoming & dates TBA"}
+            </span>
+            <small className="ev-snapshot">
+              Snapshot{" "}
+              {dateLabel({
+                start: metadataSnapshot.snapshotAt,
+                end: metadataSnapshot.snapshotAt,
+              })}
+              <br />
+              Updated{" "}
+              {dateLabel({
+                start: metadataSnapshot.updatedAt,
+                end: metadataSnapshot.updatedAt,
+              })}
+            </small>
+            {!loading && (
+              <small className="ev-catalogue-total">
+                {fullNumber(data.length)} unique events in the full catalogue ·
+                includes past events
+              </small>
+            )}
             <div>
               <span>7 fields</span>
               <i /> <span>2026–2027</span>
@@ -522,6 +649,8 @@ export function EventsDirectory({
                 <option value="upcoming">Upcoming & dates TBA</option>
                 <option value="">All dates</option>
                 <option value="tba">Dates to be announced</option>
+                <option value="provisional">Provisional dates</option>
+                <option value="unverified">Dates not verified</option>
                 {periods.map((p) => (
                   <option key={p} value={p}>
                     {new Intl.DateTimeFormat("en-GB", {
@@ -552,9 +681,15 @@ export function EventsDirectory({
               <input
                 type="checkbox"
                 checked={filters.confirmed}
+                disabled={["tba", "provisional", "unverified"].includes(
+                  filters.period,
+                )}
                 onChange={(e) => patch("confirmed", e.target.checked)}
               />
               Confirmed dates only
+              {["tba", "provisional", "unverified"].includes(
+                filters.period,
+              ) && <small>Unavailable for this date-state filter.</small>}
             </label>
           </div>
         )}
@@ -577,6 +712,39 @@ export function EventsDirectory({
             </button>
           ))}
         </div>
+        <p className="ev-category-note">
+          An event can belong to more than one category.
+        </p>
+        {!loading && !error && (
+          <div className="ev-date-coverage" aria-label="Date coverage">
+            <span>Date coverage:</span>
+            {(["confirmed", "provisional", "unverified", "tba"] as const).map(
+              (s) => (
+                <button
+                  type="button"
+                  key={s}
+                  onClick={() => {
+                    if (s === "confirmed") {
+                      patch("period", "upcoming");
+                      patch("confirmed", true);
+                    } else patch("period", s);
+                  }}
+                >
+                  {fullNumber(coverage[s])}{" "}
+                  {
+                    {
+                      confirmed: "confirmed",
+                      provisional: "provisional",
+                      unverified: "unverified",
+                      tba: "dates TBA",
+                    }[s]
+                  }
+                </button>
+              ),
+            )}
+            <small>These groups do not overlap.</small>
+          </div>
+        )}
         {loading ? (
           <div className="ev-loading" role="status">
             Loading the events index…
@@ -610,7 +778,7 @@ export function EventsDirectory({
                 <button
                   type="button"
                   className="ev-clear"
-                  onClick={() => setFilters(initialFilters)}
+                  onClick={() => resetFilters()}
                 >
                   Clear filters <X size={12} />
                 </button>
@@ -621,7 +789,10 @@ export function EventsDirectory({
                   <span className="sr-only">Sort events</span>
                   <select
                     value={sort}
-                    onChange={(e) => setSort(e.target.value)}
+                    onChange={(e) => {
+                      setPage(0);
+                      setSort(e.target.value);
+                    }}
                   >
                     <option value="reach">Relevance · reach index</option>
                     <option value="audience">Event / series followers</option>
@@ -637,10 +808,7 @@ export function EventsDirectory({
                 <Search size={25} />
                 <h3>No events found, yet.</h3>
                 <p>Try a different idea, city or filter.</p>
-                <button
-                  type="button"
-                  onClick={() => setFilters(initialFilters)}
-                >
+                <button type="button" onClick={() => resetFilters()}>
                   Reset filters
                 </button>
               </div>
@@ -649,7 +817,10 @@ export function EventsDirectory({
                 {view === "ranking" && (
                   <>
                     <div className="ev-ranking-note">
-                      <span>Discover by reach. Decide by fit.</span>
+                      <span>
+                        Signals: recorded followers, previous attendance,
+                        exhibitors and speakers. Missing data is not zero.
+                      </span>
                       <button type="button" onClick={() => setMethod(true)}>
                         <Info size={13} />
                         How relevance works
@@ -665,7 +836,11 @@ export function EventsDirectory({
                         <span>Event</span>
                         <span>Field</span>
                         <span>Next edition</span>
-                        <span>Page audience</span>
+                        <span>
+                          {sort === "attendance"
+                            ? "Previous attendance"
+                            : "Page audience"}
+                        </span>
                         <span>Reach index</span>
                         <span />
                       </div>
@@ -834,7 +1009,7 @@ export function EventsDirectory({
                             <button
                               type="button"
                               className="ev-day-number"
-                              aria-label={`${date}, ${events.length} events`}
+                              aria-label={`${date}, ${eventCount(events.length)}`}
                               onClick={() => setDay(date)}
                             >
                               {Number(date.slice(8))}
@@ -970,10 +1145,16 @@ export function EventsDirectory({
           <button type="button" onClick={() => setMethod(true)}>
             Sources & methodology
           </button>
-          <span>Catalogue snapshot · 9 Dec 2026</span>
-          <Link href="/#contact">
+          <span>
+            Catalogue updated ·{" "}
+            {dateLabel({
+              start: metadataSnapshot.updatedAt,
+              end: metadataSnapshot.updatedAt,
+            })}
+          </span>
+          <button type="button" onClick={() => setCorrection("all")}>
             Suggest a correction <ArrowUpRight size={12} />
-          </Link>
+          </button>
         </footer>
         <noscript>
           <p>
@@ -1027,7 +1208,17 @@ export function EventsDirectory({
                   Add to calendar
                 </External>
               )}
+              {event.start && <CalendarDownload event={event} />}
             </div>
+            {event.start && (
+              <p className="ev-calendar-help">
+                Google Calendar may require sign-in. The .ics file works with
+                calendar apps without a Google account. If no start time is
+                published, it is saved as an all-day placeholder. Google
+                Calendar uses an all-day placeholder unless both start and end
+                times are published.
+              </p>
+            )}
             <p className="ev-description">{event.description}</p>
             {event.descriptionSource && (
               <External
@@ -1042,6 +1233,11 @@ export function EventsDirectory({
                 <Category key={t} name={t} />
               ))}
             </div>
+            <EventPracticalDetails
+              key={event.id}
+              event={event}
+              onCorrect={() => setCorrection(event.id)}
+            />
             <section className="ev-evidence">
               <div>
                 <h3>Relevance, with context.</h3>
@@ -1110,8 +1306,8 @@ export function EventsDirectory({
               </p>
               <p>
                 Descriptions summarise the catalogue fields unless an official
-                source is cited. Original verification notes are preserved in
-                their source language.
+                source is cited. Original verification notes are retained in the
+                catalogue provenance; the directory uses English summaries.
               </p>
               {event.linkedin && (
                 <External href={event.linkedin}>LinkedIn page</External>
@@ -1202,6 +1398,12 @@ export function EventsDirectory({
           </>
         )}
       </dialog>
+      <EventCorrection
+        open={!!correction}
+        onClose={() => setCorrection(null)}
+        event={data.find((e) => e.id === correction)}
+        events={data}
+      />
       <dialog
         ref={methodDialog}
         className="ev-dialog ev-method"
@@ -1241,11 +1443,21 @@ export function EventsDirectory({
         </p>
         <h3>Where the data comes from</h3>
         <p>
-          The supplied workbook contains 2,576 events and 137 separately listed
-          entries needing verification, plus public metadata retained from the
-          earlier 3C Trix catalogue. {fullNumber(measured)} LinkedIn counts were
-          recorded on 9 December 2026. Other metrics link to their official
-          sources and show the edition, date and qualifications.
+          The full catalogue has {fullNumber(data.length)} unique events, built
+          from {fullNumber(metadataSnapshot.sourceRecords)} source records:{" "}
+          {fullNumber(metadataSnapshot.origins.workbook || 0)} workbook entries,{" "}
+          {fullNumber(metadataSnapshot.origins["unverified-sheet"] || 0)}{" "}
+          separately unverified listings and{" "}
+          {fullNumber(metadataSnapshot.origins["previous-catalogue"] || 0)}{" "}
+          earlier 3C Trix records. Reviewed duplicates are merged and their old
+          links preserved. The hero, list and map all count the same filtered
+          records. The default view omits events that have ended; multi-day
+          events still running are labelled “In progress”. Date coverage
+          separates confirmed, provisional, unverified and unannounced dates
+          without overlap.{" "}
+          {fullNumber(data.filter((e) => e.followers !== null).length)} records
+          have LinkedIn counts from the dated source snapshot. Other metrics
+          link to their edition and source.
         </p>
         <p>
           The map uses{" "}

@@ -2059,3 +2059,374 @@
   margin-left: 0;
   justify-self: start;
 }
+
+/* Reliability and small-screen fixes, retaining the existing layout and palette. */
+.ev-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  min-width: 0;
+}
+.ev-filters label {
+  min-width: 0;
+  max-width: 100%;
+}
+.ev-filters select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  text-overflow: ellipsis;
+}
+.ev-filters .ev-check {
+  grid-column: 1/-1;
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.ev-check small {
+  font-size: 10px;
+  color: #535d4d;
+}
+.ev-sidebar nav button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ev-unmeasured,
+.ev-date-state,
+.ev-table-audience small,
+.ev-reach small,
+.ev-detail-location,
+.ev-footnote,
+.ev-calendar-help,
+.ev-practical small,
+.ev-snapshot,
+.ev-catalogue-total {
+  color: #535d4d;
+}
+.ev-reach small {
+  font-size: 9px;
+}
+.ev-date-state {
+  font-size: 10px;
+}
+.ev-ongoing {
+  display: block;
+  font-size: 10px;
+  color: #1e543a;
+  margin-top: 3px;
+}
+.ev-category-note {
+  margin: -22px 0 20px;
+  font-size: 10px;
+  color: #535d4d;
+}
+.ev-snapshot,
+.ev-catalogue-total {
+  display: block;
+  font-size: 10px;
+  line-height: 1.6;
+  margin-top: 8px;
+  white-space: normal;
+  max-width: 210px;
+  margin-left: auto;
+}
+.ev-date-coverage {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  font-size: 10px;
+  color: #535d4d;
+  margin-bottom: 20px;
+}
+.ev-date-coverage button {
+  border-bottom: 1px dotted #8fa38a;
+  padding: 3px 0;
+}
+.ev-date-coverage button:hover {
+  color: #123626;
+}
+.ev-date-coverage small {
+  font-size: 9px;
+}
+.ev-ranking-note > span {
+  line-height: 1.8;
+  max-width: 70%;
+  color: #535d4d;
+}
+.ev-ranking-note {
+  align-items: flex-start;
+}
+.ev-source-details,
+.ev-source-details summary,
+.ev-source-details p {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.ev-ics {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px !important;
+  color: #1e543a;
+  padding: 4px 0;
+}
+.ev-calendar-help {
+  font-size: 10px;
+  line-height: 1.7;
+  margin: -12px 0 20px;
+}
+.ev-practical {
+  border-top: 1px solid #e0e5da;
+  margin: 25px 0;
+  padding-top: 20px;
+}
+.ev-practical h3 {
+  font-size: 15px;
+  font-weight: 550;
+  margin-bottom: 15px;
+}
+.ev-practical-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 24px;
+}
+.ev-practical-grid > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+.ev-practical-grid > div > span {
+  font-size: 10px;
+  color: #535d4d;
+}
+.ev-practical strong {
+  font-size: 12px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.ev-practical small {
+  font-size: 10px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.ev-practical a {
+  font-size: 11px;
+}
+.ev-practical-note {
+  font-size: 10px;
+  line-height: 1.8;
+  margin-top: 15px;
+  color: #535d4d;
+}
+.ev-practical-note a {
+  font-size: 10px;
+  white-space: normal;
+}
+.ev-practical-note > span {
+  display: inline-block;
+  margin-right: 8px;
+}
+.ev-inline-correction {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  margin-top: 12px;
+  color: #1e543a;
+}
+.ev-date-alert {
+  border: 1px solid #cdd8c6;
+  border-radius: 7px;
+  background: #eef1e9;
+  padding: 12px;
+  margin-top: 20px;
+}
+.ev-date-alert > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px !important;
+  font-weight: 500;
+  color: #123626;
+}
+.ev-date-alert form,
+.ev-correction form {
+  display: grid;
+  gap: 14px;
+}
+.ev-date-alert form {
+  padding-top: 15px;
+  font-size: 11px;
+}
+.ev-date-alert p {
+  font-size: 11px;
+  line-height: 1.8;
+}
+.ev-correction form > label,
+.ev-date-alert form > label {
+  display: grid;
+  gap: 5px;
+  font-size: 11px;
+  color: #535d4d;
+}
+.ev-correction input,
+.ev-correction textarea,
+.ev-date-alert input[type="email"] {
+  border: 1px solid #cdd8c6;
+  background: white;
+  border-radius: 5px;
+  padding: 10px 12px;
+  min-width: 0;
+  width: 100%;
+  font-size: 13px;
+  color: #16180f;
+  box-sizing: border-box;
+}
+.ev-correction input[readonly] {
+  background: #eef1e9;
+}
+.ev-correction input[type="checkbox"],
+.ev-date-alert input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: #1e543a;
+  flex: none;
+  margin-top: 3px;
+}
+.ev-correction label.ev-form-consent,
+.ev-date-alert label.ev-form-consent {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 10px;
+}
+.ev-form-consent a {
+  font-size: 10px;
+}
+.ev-correction .ev-honeypot,
+.ev-date-alert .ev-honeypot {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  left: -10000px;
+  opacity: 0;
+}
+.ev-correction [role="alert"],
+.ev-date-alert [role="alert"] {
+  color: #8f3c27;
+  font-size: 12px;
+}
+.ev-correction [role="status"],
+.ev-date-alert [role="status"] {
+  color: #1e543a;
+  font-size: 12px;
+}
+@media (max-width: 850px) {
+  .ev-filters {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+  .ev-filters label {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .ev-hero-stat {
+    max-width: 115px;
+    min-width: 100px;
+    white-space: normal;
+  }
+  .ev-snapshot,
+  .ev-catalogue-total {
+    font-size: 9px;
+    max-width: 115px;
+  }
+  .ev-table-audience {
+    display: block;
+    grid-column: 2;
+    grid-row: 3;
+    margin-left: 35px;
+    font-size: 9px;
+  }
+  .ev-table-audience > b,
+  .ev-table-audience small {
+    display: inline;
+    font-size: 9px;
+    margin-right: 4px;
+  }
+  .ev-row {
+    grid-template-rows: auto auto auto;
+  }
+  .ev-row > .ev-reach,
+  .ev-row > .ev-unmeasured {
+    grid-row: 1/4;
+  }
+  .ev-ranking-note {
+    font-size: 9px;
+  }
+  .ev-ranking-note > span {
+    max-width: 63%;
+  }
+  .ev-practical-grid {
+    gap: 20px 16px;
+  }
+  .ev-practical small {
+    font-size: 11px;
+  }
+  .ev-category-note {
+    font-size: 10px;
+    margin-top: -15px;
+  }
+  .ev-date-coverage {
+    font-size: 10px;
+    gap: 5px 10px;
+  }
+  .ev-sidebar nav {
+    overflow-x: auto;
+    justify-content: space-between;
+  }
+  .ev-sidebar nav button {
+    white-space: nowrap;
+  }
+  .ev-hero-stat > b {
+    font-size: 30px;
+  }
+  .ev-correction h2 {
+    font-size: 28px;
+  }
+  .ev-source-details {
+    font-size: 12px;
+  }
+  .ev-reach small {
+    font-size: 8px;
+  }
+}
+@media (max-width: 360px) {
+  .ev-main {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .ev-sidebar nav button {
+    padding: 9px 7px;
+    font-size: 10px;
+  }
+  .ev-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ev-practical-grid {
+    grid-template-columns: 1fr;
+  }
+}

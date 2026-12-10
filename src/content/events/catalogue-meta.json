@@ -1,0 +1,19 @@
+{
+  "snapshotAt": "2026-12-09",
+  "updatedAt": "2026-12-10",
+  "total": 2843,
+  "sourceRecords": 2844,
+  "origins": {
+    "workbook": 2576,
+    "unverified-sheet": 137,
+    "previous-catalogue": 131
+  },
+  "dateStates": {
+    "confirmed": 2010,
+    "provisional": 177,
+    "tba": 575,
+    "unverified": 81
+  },
+  "measured": 1389,
+  "sha256": "80a7c9aa4d909343bb439ee593f0b0507e9bb76fdbe8f2f173d2a33879f4cc34"
+}

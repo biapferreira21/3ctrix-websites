@@ -1,0 +1,177 @@
+{
+  "xl-895": {
+    "details": {
+      "venueName": "Palais des Festivals",
+      "ticketURL": "https://ethcc.io/tickets",
+      "ticketTypes": [
+        "Full Pass",
+        "Day Pass (later ticket waves)"
+      ],
+      "priceFrom": {
+        "amount": 590,
+        "currency": "EUR",
+        "label": "Full Pass · wave 2",
+        "tax": "VAT included",
+        "asOf": "2026-12-10",
+        "validUntil": "2027-01-31"
+      }
+    },
+    "sources": [
+      {
+        "url": "https://ethcc.io/",
+        "asOf": "2026-12-10"
+      }
+    ]
+  },
+  "xl-1653": {
+    "details": {
+      "venueName": "Palais des Congrès de Paris",
+      "venueAddress": "2 Place de la Porte Maillot, 75017 Paris, France",
+      "ticketURL": "https://www.raisesummit.com/tickets",
+      "ticketTypes": [
+        "Pro",
+        "Premium",
+        "VIP"
+      ],
+      "priceFrom": {
+        "amount": 899,
+        "currency": "EUR",
+        "label": "Pro · current single-ticket price",
+        "tax": "Excludes VAT",
+        "asOf": "2026-12-10"
+      },
+      "agendaURL": "https://www.raisesummit.com/tracks",
+      "speakersURL": "https://www.raisesummit.com/speakers"
+    },
+    "sources": [
+      {
+        "url": "https://www.raisesummit.com/tickets",
+        "asOf": "2026-12-10"
+      }
+    ]
+  },
+  "xl-1661": {
+    "details": {
+      "venueName": "Palais des Congrès de Paris",
+      "venueAddress": "2 Place de la Porte Maillot, 75017 Paris, France",
+      "ticketURL": "https://machinasummit.com/tickets",
+      "ticketTypes": [
+        "Pro",
+        "Premium",
+        "VIP"
+      ],
+      "priceFrom": {
+        "amount": 799,
+        "currency": "EUR",
+        "label": "Pro pass",
+        "tax": "Excludes VAT",
+        "asOf": "2026-12-10"
+      },
+      "agendaURL": "https://machinasummit.com/programme",
+      "speakersURL": "https://machinasummit.com/speakers"
+    },
+    "sources": [
+      {
+        "url": "https://machinasummit.com/tickets",
+        "asOf": "2026-12-10"
+      }
+    ]
+  },
+  "xl-1463": {
+    "details": {
+      "venueName": "RAI Amsterdam",
+      "ticketURL": "https://europe.money2020.com/pass-picker",
+      "agendaURL": "https://europe.money2020.com/agenda",
+      "speakersURL": "https://europe.money2020.com/agenda/speakers"
+    },
+    "sources": [
+      {
+        "url": "https://europe.money2020.com/",
+        "asOf": "2026-12-10"
+      }
+    ]
+  },
+  "xl-2107": {
+    "details": {
+      "ticketURL": "https://websummit.com/2-for-1/",
+      "qualification": "2027 ticket offer registration; no current public price or confirmed venue recorded.",
+      "agendaURL": "https://websummit.com/schedule/",
+      "speakersURL": "https://websummit.com/speakers/"
+    },
+    "sources": [
+      {
+        "url": "https://websummit.com/",
+        "asOf": "2026-12-10"
+      }
+    ]
+  },
+  "xl-1656": {
+    "dateStatus": "provisional",
+    "dateNote": "The official overview lists 6–7 July 2027, while the ticket page lists 7–8 July. Confirm the edition dates with the organiser before booking.",
+    "details": {
+      "venueName": "Palais des Congrès de Paris",
+      "venueAddress": "2 Place de la Porte Maillot, 75017 Paris, France",
+      "ticketURL": "https://www.signalweek.com/tickets",
+      "speakersURL": "https://www.signalweek.com/speakers",
+      "qualification": "Dates and offers differ between official pages. No unambiguous current starting price is recorded."
+    },
+    "sources": [
+      {
+        "url": "https://www.signalweek.com/",
+        "asOf": "2026-12-10"
+      },
+      {
+        "url": "https://www.signalweek.com/tickets",
+        "asOf": "2026-12-10"
+      }
+    ]
+  },
+  "legacy-3ed808c69e4b": {
+    "start": "2027-04-14",
+    "end": "2027-04-15",
+    "dateStatus": "confirmed",
+    "dateNote": "14–15 April 2027, confirmed on the official EMEA event overview on 10 December 2026.",
+    "details": {
+      "venueName": "FIL Lisbon Exposition Center",
+      "ticketURL": "https://stablecon.com/emea-pass-types/",
+      "ticketTypes": [
+        "General Attendee",
+        "Startup (eligibility conditions)",
+        "Student (eligibility conditions)",
+        "VIP",
+        "Government & Non-Profit",
+        "Press (application)"
+      ],
+      "speakersURL": "https://stablecon.com/emea-speakers/"
+    },
+    "sources": [
+      {
+        "url": "https://stablecon.com/emea/",
+        "asOf": "2026-12-10"
+      },
+      {
+        "url": "https://stablecon.com/emea-attend-travel-and-accommodation/",
+        "asOf": "2026-12-10"
+      },
+      {
+        "url": "https://stablecon.com/emea-pass-types/",
+        "asOf": "2026-12-10"
+      }
+    ]
+  },
+  "xl-476": {
+    "details": {
+      "venueName": "Fira Gran Via",
+      "venueAddress": "Av. Joan Carles I, 64, 08908 L’Hospitalet de Llobregat, Barcelona, Spain",
+      "ticketURL": "https://www.mwcbarcelona.com/passes",
+      "agendaURL": "https://www.mwcbarcelona.com/agenda",
+      "speakersURL": "https://www.mwcbarcelona.com/agenda/speakers"
+    },
+    "sources": [
+      {
+        "url": "https://www.mwcbarcelona.com/",
+        "asOf": "2026-12-10"
+      }
+    ]
+  }
+}

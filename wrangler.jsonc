@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "3ctrix-websites",
-  "main": ".open-next/worker.js",
+  "main": "worker.ts",
   "compatibility_date": "2026-07-27",
   "compatibility_flags": [
     "nodejs_compat",
@@ -32,5 +32,16 @@
       "pattern": "3ctrix.com/*",
       "zone_name": "3ctrix.com"
     }
-  ]
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "EVENTS_STORE",
+      "id": "386dc6179cf646acb9f566bf2f3d1133"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "15 8 * * *"
+    ]
+  }
 }

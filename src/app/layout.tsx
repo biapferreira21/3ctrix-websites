@@ -1,20 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
+import "./fonts.css";
 import "./globals.css";
 import { siteConfig } from "@/config/site";
-
-const inter = Inter({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-inter",
-});
-
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  display: "swap",
-  weight: ["500", "600", "700"],
-  variable: "--font-display",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.siteUrl),
@@ -31,7 +18,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_GB",
     siteName: siteConfig.companyName,
-    images: [{ url: "/og.png", width: 1792, height: 919, alt: "3C Trix — events, media, research and technology" }],
+    images: [
+      {
+        url: "/og.png",
+        width: 1792,
+        height: 919,
+        alt: "3C Trix — events, media, research and technology",
+      },
+    ],
   },
   twitter: { card: "summary_large_image", images: ["/og.png"] },
   robots: { index: true, follow: true },
@@ -49,7 +43,23 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`}>
+    <html lang="en">
+      <head>
+        <link
+          rel="preload"
+          href="/fonts/83afe278b6a6bb3c-s.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href="/fonts/0c89a48fa5027cee-s.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body className="font-sans">
         <a
           href="#content"
