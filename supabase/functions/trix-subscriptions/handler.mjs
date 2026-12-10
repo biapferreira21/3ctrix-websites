@@ -1,0 +1,159 @@
+// Server-to-server access is limited to the two subscription tables. No CORS,
+// browser sessions, event catalogue, arbitrary URLs, or general database proxy.
+const tables = new Set([
+  "trix_event_subscriptions",
+  "trix_subscription_migrations",
+]);
+const columns = new Set([
+  "id",
+  "email",
+  "event_id",
+  "event_name",
+  "status",
+  "created_at",
+  "confirmed_at",
+  "notified_at",
+  "expires_at",
+  "confirmation_hash",
+  "confirmation_expires_at",
+  "unsubscribe_hash",
+  "unsubscribe_token",
+  "email_event_hash",
+  "consent_version",
+  "source",
+  "preferences",
+  "source_digest",
+  "records",
+  "started_at",
+  "completed_at",
+]);
+const noCache = {
+  "Cache-Control": "no-store",
+  "Content-Type": "application/json",
+};
+const fail = (status) =>
+  Response.json({ ok: false }, { status, headers: noCache });
+export function createSubscriptionGateway({
+  projectUrl,
+  projectKey,
+  tokenHash,
+  transport = fetch,
+}) {
+  return async (request) => {
+    try {
+      if (!/^[a-f0-9]{64}$/.test(tokenHash || "") || !projectUrl || !projectKey)
+        return fail(503);
+      if (request.headers.has("Origin")) return fail(403);
+      const token = request.headers.get("x-trix-subscription-key") || "";
+      if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return fail(401);
+      const actual = new Uint8Array(
+        await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)),
+      );
+      const expected = Uint8Array.from(tokenHash.match(/../g), (v) =>
+        parseInt(v, 16),
+      );
+      let difference = 0;
+      for (let i = 0; i < actual.length; i++)
+        difference |= actual[i] ^ expected[i];
+      if (difference) return fail(401);
+      const incoming = new URL(request.url);
+      const match = incoming.pathname.match(
+        /\/trix-subscriptions\/(trix_[a-z_]+)$/,
+      );
+      const table = match?.[1];
+      if (!tables.has(table)) return fail(404);
+      const method = request.method;
+      if (!["GET", "POST", "PATCH", "DELETE"].includes(method))
+        return fail(405);
+      if (table === "trix_subscription_migrations" && method === "DELETE")
+        return fail(403);
+      for (const [field, value] of incoming.searchParams) {
+        if (field === "select") {
+          if (value !== "*" && !value.split(",").every((c) => columns.has(c)))
+            return fail(400);
+        } else if (field === "order") {
+          if (value !== "id.asc") return fail(400);
+        } else if (field === "limit" || field === "offset") {
+          if (
+            !/^\d+$/.test(value) ||
+            Number(value) > (field === "limit" ? 500 : 1000000)
+          )
+            return fail(400);
+        } else if (field === "on_conflict") {
+          if (!["id", "email_event_hash"].includes(value)) return fail(400);
+        } else if (!columns.has(field) || !/^(eq|gt|lte|is)\./.test(value))
+          return fail(400);
+      }
+      let body;
+      if (["POST", "PATCH"].includes(method)) {
+        if (Number(request.headers.get("content-length")) > 1048576)
+          return fail(413);
+        const reader = request.body?.getReader();
+        const chunks = [];
+        let length = 0;
+        if (reader)
+          for (;;) {
+            const part = await reader.read();
+            if (part.done) break;
+            length += part.value.length;
+            if (length > 1048576) {
+              await reader.cancel();
+              return fail(413);
+            }
+            chunks.push(part.value);
+          }
+        const bytes = new Uint8Array(length);
+        let offset = 0;
+        for (const chunk of chunks) {
+          bytes.set(chunk, offset);
+          offset += chunk.length;
+        }
+        body = new TextDecoder().decode(bytes);
+        const parsed = JSON.parse(body);
+        if (!parsed || typeof parsed !== "object") return fail(400);
+      }
+      const target = new URL("/rest/v1/" + table, projectUrl);
+      target.search = incoming.search;
+      const headers = {
+        apikey: projectKey,
+        "Content-Type": "application/json",
+      };
+      if (projectKey.split(".").length === 3)
+        headers.Authorization = "Bearer " + projectKey;
+      const prefer = request.headers.get("Prefer");
+      if (prefer) {
+        if (
+          !prefer
+            .split(",")
+            .every((p) =>
+              [
+                "return=minimal",
+                "return=representation",
+                "resolution=ignore-duplicates",
+                "resolution=merge-duplicates",
+              ].includes(p.trim()),
+            )
+        )
+          return fail(400);
+        headers.Prefer = prefer;
+      }
+      const response = await transport(target, {
+        method,
+        headers,
+        body,
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) return fail(response.status >= 500 ? 503 : 502);
+      return new Response(
+        response.status === 204 ? null : await response.text(),
+        {
+          status: response.status,
+          headers: noCache,
+        },
+      );
+    } catch {
+      return fail(503);
+    }
+  };
+}

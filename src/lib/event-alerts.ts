@@ -1,33 +1,13 @@
-export interface EventKV {
-  get(key: string): Promise<string | null>;
-  put(
-    key: string,
-    value: string,
-    options?: { expirationTtl?: number },
-  ): Promise<void>;
-  delete(key: string): Promise<void>;
-  list(options: { prefix: string; cursor?: string; limit?: number }): Promise<{
-    keys: { name: string }[];
-    list_complete: boolean;
-    cursor?: string;
-  }>;
-}
-export type AlertEnv = {
-  EVENTS_STORE?: EventKV;
+import {
+  subscriptionStore,
+  type Subscription,
+  type SubscriptionEnv,
+} from "./event-subscriptions.ts";
+export type { EventKV } from "./event-subscriptions.ts";
+export type AlertEnv = SubscriptionEnv & {
   ASSETS?: { fetch(request: Request): Promise<Response> };
   RESEND_API_KEY?: string;
   CONTACT_FROM_EMAIL?: string;
-};
-type Subscription = {
-  id: string;
-  email: string;
-  eventId: string;
-  name: string;
-  status: "pending" | "active" | "notified";
-  createdAt: string;
-  unsubscribe: string;
-  index: string;
-  confirmKey: string;
 };
 const origin = "https://3ctrix.com";
 const ttl = 730 * 86400;
@@ -97,6 +77,7 @@ async function send(
       "Content-Type": "application/json",
       "Idempotency-Key": id,
     },
+    signal: AbortSignal.timeout(15000),
     body: JSON.stringify({
       from: env.CONTACT_FROM_EMAIL || "3C Trix Events <contact@3ctrix.com>",
       to: [to],
@@ -145,8 +126,18 @@ async function handleAlertRequest(
   env: AlertEnv,
   newsletter: boolean,
 ): Promise<Response> {
-  const store = env.EVENTS_STORE;
-  if (!store || !env.RESEND_API_KEY || !env.ASSETS)
+  if (env.SUBSCRIPTIONS_STORAGE === "maintenance")
+    return json(
+      {
+        ok: false,
+        error:
+          "Subscriptions are being updated. Please try again in a few minutes.",
+      },
+      503,
+    );
+  const store = env.EVENTS_STORE,
+    subscriptions = subscriptionStore(env);
+  if (!store || !subscriptions || !env.RESEND_API_KEY || !env.ASSETS)
     return json(
       {
         ok: false,
@@ -192,18 +183,13 @@ async function handleAlertRequest(
         "<p>This link is invalid or has expired.</p>",
         400,
       );
-    const key =
-        (action === "confirm" ? "confirm:" : "unsubscribe:") +
-        (await hash(token)),
-      ident = await store.get(key),
-      raw = ident && (await store.get("alert:" + ident));
-    if (!raw)
+    const record = await subscriptions.findToken(action, await hash(token));
+    if (!record)
       return subscriptionPage(
         "Link unavailable",
-        "<p>This alert may already have been confirmed or removed.</p>",
+        "<p>This subscription link is invalid, expired or has been removed.</p>",
         410,
       );
-    const record = JSON.parse(raw) as Subscription;
     if (action === "confirm" && record.status !== "pending")
       return subscriptionPage(
         "Your subscription is already confirmed",
@@ -230,16 +216,18 @@ async function handleAlertRequest(
         403,
       );
     if (action === "confirm") {
-      record.status = "active";
-      await store.put(
-        "unsubscribe:" + (await hash(record.unsubscribe)),
-        record.id,
-        { expirationTtl: ttl },
-      );
-      await store.put(record.index, record.id, { expirationTtl: ttl });
-      await store.put("alert:" + record.id, JSON.stringify(record), {
-        expirationTtl: ttl,
-      });
+      if (!(await subscriptions.confirm(record, ttl))) {
+        const current = await subscriptions.get(record.id);
+        return subscriptionPage(
+          current
+            ? "Your subscription is already confirmed"
+            : "Link unavailable",
+          current
+            ? "<p>You are subscribed. There is nothing else to do.</p>"
+            : "<p>This subscription has been removed or expired.</p>",
+          current ? 200 : 410,
+        );
+      }
       return subscriptionPage(
         record.eventId === "__newsletter"
           ? "Your newsletter subscription is active"
@@ -249,11 +237,7 @@ async function handleAlertRequest(
           : "<p>We will email you once when this directory records confirmed dates. You can unsubscribe using the link in your email.</p>",
       );
     }
-    await Promise.all(
-      ["alert:" + record.id, record.index, record.confirmKey, key].map((k) =>
-        store.delete(k),
-      ),
-    );
+    await subscriptions.remove(record);
     return subscriptionPage(
       "You have unsubscribed",
       "<p>Your subscription and email address have been removed from this event alert.</p>",
@@ -294,7 +278,7 @@ async function handleAlertRequest(
     return json(
       {
         ok: false,
-        error: "Enter a valid email address and agree to the date alert.",
+        error: "Enter a valid email address and agree to the subscription.",
       },
       422,
     );
@@ -329,12 +313,12 @@ async function handleAlertRequest(
     );
   await store.put(limitKey, String(count + 1), { expirationTtl: 86400 });
   const index = "email-event:" + (await hash(email + "|" + event.id));
-  const existing = await store.get(index);
-  if (existing && (await store.get("alert:" + existing)))
+  const existing = await subscriptions.findIndex(index);
+  if (existing)
     return json({
       ok: true,
       message:
-        "If this alert is new, check your email to confirm it. Existing alerts stay active.",
+        "If this subscription is new, check your email to confirm it. Existing subscriptions stay active.",
     });
   const id = crypto.randomUUID(),
     confirm = nonce(),
@@ -351,14 +335,12 @@ async function handleAlertRequest(
       index,
       confirmKey,
     };
-  await store.put("alert:" + id, JSON.stringify(record), {
-    expirationTtl: 14 * 86400,
-  });
-  await store.put(confirmKey, id, { expirationTtl: 14 * 86400 });
-  await store.put("unsubscribe:" + (await hash(unsubscribe)), id, {
-    expirationTtl: ttl,
-  });
-  await store.put(index, id, { expirationTtl: 14 * 86400 });
+  if (!(await subscriptions.create(record, 14 * 86400)))
+    return json({
+      ok: true,
+      message:
+        "Check your email if this is a new subscription. Existing subscriptions stay active.",
+    });
   try {
     await send(
       env,
@@ -370,14 +352,7 @@ async function handleAlertRequest(
       id,
     );
   } catch {
-    await Promise.all(
-      [
-        "alert:" + id,
-        confirmKey,
-        "unsubscribe:" + (await hash(unsubscribe)),
-        index,
-      ].map((k) => store.delete(k)),
-    );
+    await subscriptions.remove(record);
     return json(
       {
         ok: false,
@@ -394,31 +369,20 @@ async function handleAlertRequest(
   });
 }
 export async function notifyConfirmedDates(env: AlertEnv) {
-  if (!env.EVENTS_STORE || !env.RESEND_API_KEY || !env.ASSETS) return;
-  const store = env.EVENTS_STORE,
-    events = await catalogue(env);
-  let cursor: string | undefined,
-    done = false;
+  const subscriptions = subscriptionStore(env);
+  if (!subscriptions || !env.RESEND_API_KEY || !env.ASSETS) return;
+  const events = await catalogue(env);
+  await subscriptions.prune();
+  let cursor: string | undefined;
   do {
-    const page = await store.list({ prefix: "alert:", cursor, limit: 100 });
-    for (const key of page.keys) {
-      const raw = await store.get(key.name);
-      if (!raw) continue;
-      const record = JSON.parse(raw) as Subscription;
-      if (record.status !== "active") continue;
+    const page = await subscriptions.active(cursor);
+    for (const record of page.records) {
       const event = events.find(
         (e) => e.id === record.eventId || e.aliasIds?.includes(record.eventId),
       );
       if (!event?.start || event.dateStatus !== "confirmed") continue;
       if ((event.end || event.start) < new Date().toISOString().slice(0, 10)) {
-        await Promise.all(
-          [
-            key.name,
-            record.index,
-            record.confirmKey,
-            "unsubscribe:" + (await hash(record.unsubscribe)),
-          ].map((k) => store.delete(k)),
-        );
+        await subscriptions.remove(record);
         continue;
       }
       try {
@@ -429,16 +393,7 @@ export async function notifyConfirmedDates(env: AlertEnv) {
           `${event.name}\n\nConfirmed dates recorded in 3C Trix: ${event.start}${event.end && event.end !== event.start ? " to " + event.end : ""}.\n\nView details:\n${origin}/events?event=${encodeURIComponent(event.id)}\n\nVerify the current programme and booking conditions with the organiser:\n${event.website}\n\nThis is the one date-confirmation email you requested.\nUnsubscribe and remove your details:\n${origin}/api/events/alerts?action=unsubscribe&token=${record.unsubscribe}`,
           "dates-" + record.id + "-" + event.start,
         );
-        record.status = "notified";
-        await store.put(key.name, JSON.stringify(record), {
-          expirationTtl: 30 * 86400,
-        });
-        await store.put(record.index, record.id, { expirationTtl: 30 * 86400 });
-        await store.put(
-          "unsubscribe:" + (await hash(record.unsubscribe)),
-          record.id,
-          { expirationTtl: 30 * 86400 },
-        );
+        await subscriptions.notified(record, 30 * 86400);
       } catch {
         console.error(
           "A date alert could not be delivered; it will be retried.",
@@ -446,6 +401,5 @@ export async function notifyConfirmedDates(env: AlertEnv) {
       }
     }
     cursor = page.cursor;
-    done = page.list_complete;
-  } while (!done);
+  } while (cursor);
 }

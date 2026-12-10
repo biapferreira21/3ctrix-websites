@@ -44,3 +44,4 @@ next-env.d.ts
 /public/events/og/
 /src/content/events/og-hashes.json
 /src/content/events/internal-verification.json
+/supabase/functions/trix-subscriptions/auth-config.json
