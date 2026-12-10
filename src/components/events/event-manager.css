@@ -1,0 +1,263 @@
+.evm {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px 0 64px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #173c2c;
+}
+.evm h1 {
+  font-size: clamp(28px, 5vw, 42px);
+  line-height: 1.2;
+  margin: 8px 0 22px;
+}
+.evm-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.evm-heading a,
+.evm-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.evm-eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: #596150;
+}
+.evm button,
+.evm input,
+.evm select,
+.evm textarea {
+  font: inherit;
+}
+.evm input,
+.evm select,
+.evm textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid #d2d7cb;
+  background: #fff;
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: #173c2c;
+}
+.evm label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.evm small {
+  font-size: 12px;
+  color: #535d4d;
+}
+.evm button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #cdd3c6;
+  border-radius: 10px;
+  padding: 10px 15px;
+  background: #fff;
+}
+.evm button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.evm button:focus-visible,
+.evm a:focus-visible,
+.evm input:focus-visible,
+.evm select:focus-visible,
+.evm textarea:focus-visible {
+  outline: 2px solid #8661a8;
+  outline-offset: 3px;
+}
+.evm .evm-primary {
+  background: #215841;
+  color: #fff;
+  border-color: #215841;
+}
+.evm .evm-publish {
+  background: #e8ddf5;
+  border-color: #bc9fd7;
+}
+.evm .evm-back {
+  margin-bottom: 20px;
+  border: 0;
+  background: transparent;
+  padding-left: 0;
+}
+.evm-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.evm-wide {
+  grid-column: 1/-1;
+}
+.evm fieldset {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #d2d7cb;
+  border-radius: 12px;
+}
+.evm-categories {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.evm-categories button[aria-pressed="true"] {
+  background: #e8ddf5;
+  border-color: #b59bce;
+}
+.evm-optional {
+  background: #f0f3eb;
+  padding: 18px;
+  border: 1px solid #d2d7cb;
+  border-radius: 14px;
+}
+.evm-optional summary,
+.evm-import summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.evm-optional .evm-form {
+  margin-top: 20px;
+}
+.evm-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  border-top: 1px solid #d2d7cb;
+  padding-top: 20px;
+}
+.evm-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px auto;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.evm-import {
+  border: 1px solid #d2d7cb;
+  background: #f4eef9;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 24px;
+}
+.evm-import summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.evm-file {
+  margin: 18px 0;
+}
+.evm-file input {
+  background: #fff;
+  max-width: 100%;
+}
+.evm-list {
+  border-top: 1px solid #d2d7cb;
+}
+.evm-list > button {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid #d2d7cb;
+  border-radius: 0;
+  padding: 17px 5px;
+  background: transparent;
+  gap: 20px;
+}
+.evm-list > button:hover {
+  background: #edf1e9;
+}
+.evm-list small {
+  display: block;
+  margin-top: 3px;
+}
+.evm-status {
+  font-size: 12px;
+  border-radius: 20px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+.evm-published {
+  background: #deeddf;
+}
+.evm-draft {
+  background: #f5eacb;
+}
+.evm-archived {
+  background: #e8e7e1;
+}
+.evm-error,
+.evm-success {
+  padding: 14px 18px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.evm-error {
+  background: #f6e5e3;
+  color: #76382d;
+}
+.evm-success {
+  background: #e2eee0;
+  color: #1b4c32;
+}
+.evm-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 24px;
+}
+.evm-pagination button {
+  padding: 9px;
+}
+@media (max-width: 600px) {
+  .evm {
+    padding-top: 10px;
+  }
+  .evm-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .evm-tools {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .evm-tools input {
+    grid-column: 1/-1;
+  }
+  .evm-tools select {
+    width: 100%;
+    min-width: 0;
+  }
+  .evm input,
+  .evm select,
+  .evm textarea {
+    font-size: 16px;
+  }
+  .evm-heading {
+    align-items: flex-start;
+  }
+  .evm-actions > * {
+    flex: 1 1 auto;
+  }
+  .evm-list > button {
+    gap: 10px;
+  }
+  .evm-list > button > span:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

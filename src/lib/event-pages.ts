@@ -124,14 +124,16 @@ export function eventDescription(e: DirectoryEvent) {
   );
 }
 export function eventSchema(e: DirectoryEvent) {
+  const knownCity =
+    e.city && !/^(TBA|To be announced|To be confirmed)$/i.test(e.city);
   const place =
-    e.countryCode || e.city
+    e.countryCode || knownCity
       ? {
           "@type": "Place",
-          name: e.details?.venueName || e.city || e.country,
+          name: e.details?.venueName || (knownCity ? e.city : e.country),
           address: {
             "@type": "PostalAddress",
-            ...(e.city ? { addressLocality: e.city } : {}),
+            ...(knownCity ? { addressLocality: e.city } : {}),
             ...(e.countryCode ? { addressCountry: e.countryCode } : {}),
             ...(e.details?.venueAddress
               ? { streetAddress: e.details.venueAddress }
@@ -149,7 +151,7 @@ export function eventSchema(e: DirectoryEvent) {
     name: e.name,
     description: eventDescription(e),
     url: SITE + eventPath(e),
-    image: SITE + "/events/og/" + e.slug + ".webp",
+    image: SITE + "/api/events/og/" + e.slug + "?v=" + (e.contentVersion || 1),
     ...(e.start
       ? {
           startDate: e.details?.startsAt || e.start,

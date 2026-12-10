@@ -163,6 +163,7 @@ export function EventsDirectory({
   };
 }) {
   const router = useRouter();
+  const [snapshot, setSnapshot] = useState(metadataSnapshot);
   const [countryQuery, setCountryQuery] = useState("");
   const [catalogueData, setData] = useState<DirectoryEvent[]>([]),
     [error, setError] = useState(""),
@@ -254,15 +255,17 @@ export function EventsDirectory({
     const controller = new AbortController();
     setLoading(true);
     setError("");
-    fetch("/events/catalogue.json?v=" + metadataSnapshot.sha256.slice(0, 16), {
+    fetch("/api/events/catalogue", {
+      cache: "no-store",
       signal: controller.signal,
     })
       .then((r) => {
         if (!r.ok) throw Error();
         return r.json();
       })
-      .then((rows) => {
-        setData(rows);
+      .then((result) => {
+        setData(result.events);
+        setSnapshot(result.metadata);
         setLoading(false);
       })
       .catch((e) => {
@@ -272,7 +275,7 @@ export function EventsDirectory({
         }
       });
     return () => controller.abort();
-  }, [attempt, metadataSnapshot.sha256]);
+  }, [attempt]);
   useEffect(() => {
     setPlace(null);
     setDay(null);
@@ -600,15 +603,15 @@ export function EventsDirectory({
               <span>
                 Snapshot{" "}
                 {dateLabel({
-                  start: metadataSnapshot.snapshotAt,
-                  end: metadataSnapshot.snapshotAt,
+                  start: snapshot.snapshotAt,
+                  end: snapshot.snapshotAt,
                 })}
               </span>
               <span>
                 Updated{" "}
                 {dateLabel({
-                  start: metadataSnapshot.updatedAt,
-                  end: metadataSnapshot.updatedAt,
+                  start: snapshot.updatedAt,
+                  end: snapshot.updatedAt,
                 })}
               </span>
             </small>
@@ -621,7 +624,7 @@ export function EventsDirectory({
             )}
             <div>
               <span>7 fields</span>
-              <i /> <span>2026–2027</span>
+              <i /> <span>Worldwide</span>
             </div>
           </div>
         </section>
@@ -1256,15 +1259,15 @@ export function EventsDirectory({
           <span>
             Catalogue updated ·{" "}
             {dateLabel({
-              start: metadataSnapshot.updatedAt,
-              end: metadataSnapshot.updatedAt,
+              start: snapshot.updatedAt,
+              end: snapshot.updatedAt,
             })}
           </span>
         </footer>
         <noscript>
           <p>
             This explorer needs JavaScript.{" "}
-            <a href="/events/catalogue.json">
+            <a href="/api/events/catalogue">
               Download the full public catalogue
             </a>{" "}
             to browse the source data.

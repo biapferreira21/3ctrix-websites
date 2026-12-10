@@ -1,0 +1,25 @@
+begin;
+select set_config('trix.test_owner',(select user_id::text from public.trix_event_admins limit 1),true);
+select set_config('trix.test_reader',(select id::text from auth.users where email='reader@example.invalid'),true);
+set local role service_role;
+do $$ declare record jsonb; saved jsonb;begin
+ record='{"id":"qa-live","slug":"qa-live-2027","name":"Schema fixture","description":"Draft","city":"Lisbon","country":"Portugal","topics":["AI"],"start_date":"2027-03-10","end_date":"2027-03-11","website":"https://example.invalid","format":"In person","status":"draft","data":{}}';
+ begin perform public.trix_save_catalogue_event(current_setting('trix.test_reader')::uuid,record,0);raise exception 'A reader could manage events';exception when insufficient_privilege then null;end;
+ saved=public.trix_save_catalogue_event(current_setting('trix.test_owner')::uuid,record,0);
+ if (saved->>'revision')::int<>1 then raise exception 'Initial revision failed';end if;
+ if jsonb_array_length(public.trix_read_event_catalogue()->'rows')<>0 then raise exception 'Draft is public';end if;
+ begin perform public.trix_save_catalogue_event(current_setting('trix.test_owner')::uuid,record||'{"id":"qa-duplicate","slug":"qa-duplicate"}',0);raise exception 'Duplicate was accepted';exception when unique_violation then null;end;
+ saved=public.trix_save_catalogue_event(current_setting('trix.test_owner')::uuid,record||'{"status":"published"}',1);
+ if jsonb_array_length(public.trix_read_event_catalogue()->'rows')<>1 then raise exception 'Published event missing';end if;
+ begin perform public.trix_save_catalogue_event(current_setting('trix.test_owner')::uuid,record,1);raise exception 'Stale edit was accepted';exception when serialization_failure then null;end;
+ update public.trix_events set description='Changed in the database' where id='qa-live';
+ if not exists(select 1 from public.trix_events where id='qa-live' and revision=3)then raise exception 'Direct database edit did not bump revision';end if;
+ begin update public.trix_events set slug='broken-link' where id='qa-live';raise exception 'A permanent link changed';exception when invalid_parameter_value then null;end;
+ saved=public.trix_save_catalogue_event(current_setting('trix.test_owner')::uuid,record||'{"status":"archived"}',3);
+ if jsonb_array_length(public.trix_read_event_catalogue()->'rows')<>0 then raise exception 'Archive is public';end if;
+ if has_table_privilege('anon','public.trix_events','SELECT') or has_table_privilege('authenticated','public.trix_event_internal','SELECT') or has_table_privilege('authenticated','public.trix_events','UPDATE') then raise exception 'Browser grants are open';end if;
+ if has_function_privilege('anon','public.trix_save_catalogue_event(uuid,jsonb,integer)','EXECUTE') then raise exception 'Write RPC is public';end if;
+ if exists(select 1 from pg_proc where proname in('trix_event_revision','trix_read_event_catalogue','trix_save_catalogue_event') and prosecdef)then raise exception 'Catalogue RPC bypasses RLS';end if;
+end $$;
+reset role;
+rollback;

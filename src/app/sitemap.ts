@@ -1,12 +1,12 @@
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
-import { readEventCatalogue } from "@/lib/event-catalogue.server";
+import { readEventSnapshot } from "@/lib/event-catalogue.server";
 import { eventCollections } from "@/lib/event-pages";
 import routeDates from "@/content/events/route-lastmod.json";
-import catalogueMeta from "@/content/events/catalogue-meta.json";
+export const dynamic = "force-dynamic";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const events = readEventCatalogue();
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const { events, metadata: catalogueMeta } = await readEventSnapshot();
   const routes = [
     ["", 1],
     ["/research", 0.9],

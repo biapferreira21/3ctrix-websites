@@ -3,45 +3,42 @@
   "name": "3ctrix-websites",
   "main": "worker.ts",
   "compatibility_date": "2026-07-27",
-  "compatibility_flags": [
-    "nodejs_compat",
-    "global_fetch_strictly_public"
-  ],
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
     "directory": ".open-next/assets",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    "run_worker_first": ["/events/catalogue.json"],
   },
+  "vars": { "EVENTS_CATALOGUE_STORAGE": "supabase" },
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "3ctrix-websites"
-    }
+      "service": "3ctrix-websites",
+    },
   ],
   "images": {
-    "binding": "IMAGES"
+    "binding": "IMAGES",
   },
   "observability": {
-    "enabled": true
+    "enabled": true,
   },
   "routes": [
     {
       "pattern": "3ctrix.com",
-      "zone_name": "3ctrix.com"
+      "zone_name": "3ctrix.com",
     },
     {
       "pattern": "3ctrix.com/*",
-      "zone_name": "3ctrix.com"
-    }
+      "zone_name": "3ctrix.com",
+    },
   ],
   "kv_namespaces": [
     {
       "binding": "EVENTS_STORE",
-      "id": "386dc6179cf646acb9f566bf2f3d1133"
-    }
+      "id": "386dc6179cf646acb9f566bf2f3d1133",
+    },
   ],
   "triggers": {
-    "crons": [
-      "15 8 * * *"
-    ]
-  }
+    "crons": ["15 8 * * *"],
+  },
 }

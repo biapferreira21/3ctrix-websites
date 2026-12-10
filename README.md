@@ -219,3 +219,44 @@ The explorer front page adds the same lilac/mint/gold/rose accents as the rating
 `tests/memberPlatform.test.mjs` covers account confirmation, private session refresh, account-owned reviews, recovery, private plan isolation and revocable snapshots. `tests/memberAccounts.browser.mjs` uses real Supabase with synthetic accounts and mocked email delivery, exercises mobile/desktop flows, and writes a precise test-account cleanup query. Run it with the private server environment as documented in `supabase/README.md`.
 
 PostHog or another analytics provider is a future step; no new analytics SDK or account-identification tracking is installed in this release.
+
+
+## Current live event catalogue (Supabase)
+
+The live catalogue supersedes the static event snapshot described above. All 2,843
+records, original IDs/slugs, public details, private audience inputs and source
+snapshots were migrated to the dedicated Atlas project. `trix_events` is the
+canonical editable source. `public/events/catalogue.json` remains an import backup;
+production intercepts that legacy URL and serves the live public list instead.
+Subsequent code builds never reimport or overwrite database edits.
+
+The directory, map, calendar, collection/event pages, sitemap, share images, date
+alerts and plan/rating lookups use the database. Event routes are dynamic, including
+previously unknown slugs, and keep server-rendered metadata/JSON-LD. Per-event PNG
+share images are generated at request time; new events need no generated asset or
+redeploy. Static studio pages retain the existing asset cache. Public reads have a
+15-second in-process cache; reload after a publish to see changes.
+
+The owner manages events at `/events/manage`, also linked from their account page.
+Only the explicitly allowlisted confirmed owner account can access management.
+Visitors, organisers and other confirmed users cannot change catalogue facts.
+Create/edit, draft/publish/archive, pagination/search and Excel/CSV draft imports
+are available. Imports are reviewed as drafts; exact duplicate name/city/country/
+date combinations are skipped. Slugs stay immutable and revision checks reject
+stale edits. City locations can reuse existing city points; otherwise a labelled
+country reference point is used. No venue coordinates are invented.
+
+All catalogue tables have RLS enabled and browser-role grants revoked. The scoped
+Supabase gateway verifies the session and an explicit database admin allowlist;
+user-editable metadata never grants access. Private audience/source tables are
+separate and never part of public event responses. No Auth users, reviews, plans
+or subscriptions are deleted by the catalogue migration, and no email is sent.
+The one-shot import is guarded by digest/count/byte verification and rejects replay
+after completion (`scripts/migrate-event-catalogue.mjs`).
+
+`tests/liveCatalogue.test.mjs` covers public projections, ID/slug/rating-key/index
+preservation, role isolation, publishing, revisions, import parsing, outages and
+migration replay. `tests/liveCatalogue.schema.sql` exercises actual PostgreSQL
+permissions, publication, duplicates and concurrent-edit checks in a rolled-back
+fixture. The browser checks use mocked admin writes; real project reads verify
+the migrated snapshot without publishing fabricated events.

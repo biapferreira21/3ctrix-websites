@@ -45,3 +45,7 @@ next-env.d.ts
 /src/content/events/og-hashes.json
 /src/content/events/internal-verification.json
 /supabase/functions/trix-subscriptions/auth-config.json
+
+# Local Cloudflare and Supabase CLI configuration
+/.dev.vars*
+/supabase/.temp/

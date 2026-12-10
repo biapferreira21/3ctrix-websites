@@ -122,6 +122,44 @@ The browser suite uses a local HTTP bridge for the real account/rating/plan hand
 
 Future analytics: choose PostHog or an alternative separately. Useful events are account_created, email_confirmed, rating_saved, event_saved, plan_shared and plan_share_revoked. No new provider SDK, email export or account-identification analytics is active here.
 
+## Pending Auth users and profile creation
+
+Supabase Auth normally keeps an unconfirmed registration separately from verified
+users. It cannot sign in, rate events or save plans. Gateway version 5 now waits
+for email confirmation before creating a new member profile, preserving the
+requested name and optional contact details in pending Auth metadata until then.
+Existing pending profiles remain as stored previously; no account or profile was
+deleted. The owner stopped further changes after locating Supabase's verified
+status. No retention job or schema migration was applied, and the website release
+was not changed. `tests/accountVerification.test.mjs` covers this gateway change.
+
 Supabase advisors completed security/performance/health checks. One provider warning remains: [leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) is disabled because Supabase offers that optional check only on Pro and above. This release enforces a 10-character minimum, rate-limits account operations, requires email confirmation and uses Supabase Auth-managed password hashing. It does not activate a paid plan.
 
 Member release verification — 10 December 2026: Worker `31cb24ad-6f31-4adb-b4d9-832f403c848e` is active at 100%; gateway version 4 blocks the old anonymous save RPC. Live account/rating reads and account/plan pages returned 200; anonymous voting and private plan reads returned 401. A synthetic confirmed account then verified production password login, private profile persistence, Secure/HttpOnly/SameSite cookies, private plan access, input validation and sign-out. No test emails or public reviews were submitted. All synthetic Auth users/profiles/ratings/plans were removed (0 remaining test accounts, 0 ratings, 0 plans); the 2 newsletter subscriptions remain present. The 68 unit tests, real-Supabase browser flow, PostgreSQL fixture, native newsletter regression, lint and final production build completed successfully. The sole provider warning is the optional Pro-only breached-password check noted above.
+
+
+## Live catalogue and owner management
+
+Canonical events now live in `trix_events` with structured name, permanent slug,
+dates, city/country, topics, website and publication status. Its `data` column
+preserves the remaining public fields. `trix_event_internal` keeps private social
+inputs and verification details; `trix_event_catalogue_sources` holds nine complete
+source snapshots. A one-shot `trix_event_catalogue_imports` ledger records the
+verified migration; it cannot replay over later edits. The catalogue state records
+real database changes, while imported per-event modification dates were preserved.
+
+Only the already-confirmed `beatrizferreira2176@gmail.com` account is in
+`trix_event_admins`. Its `/events/account` page links to `/events/manage`. All writes
+require both a verified Supabase session and that explicit allowlist. It is not
+inferred from a name, signup order or user metadata. All exposed tables retain
+RLS with browser grants revoked; named write/read RPCs are service-only security
+invokers. Permanent slugs cannot change; optimistic revisions prevent overwriting
+another edit, and imports create drafts with duplicate checks.
+
+Production uses `EVENTS_CATALOGUE_STORAGE=supabase`. Catalogue lookups have a
+15-second memory cache; new requests, SEO routes, share images and sitemap read
+the database without reimporting the build backup or redeploying. The owner can
+also use Supabase's Table Editor; use the dedicated management form for automatic
+location matching, validation and import. Archive rather than deleting events so
+historical metadata remains available privately. Private reach inputs remain in
+Atlas and raw follower counts never enter public responses.

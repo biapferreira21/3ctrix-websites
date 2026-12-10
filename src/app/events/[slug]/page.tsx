@@ -12,33 +12,22 @@ import { EventDetailPage } from "@/components/events/EventDetailPage";
 import { EventCollectionPage } from "@/components/events/EventCollectionPage";
 import { todayISO } from "@/lib/events";
 import "../events.css";
-export const dynamic = "force-static";
-export const dynamicParams = false;
-let cachedCollections: ReturnType<typeof eventCollections> | undefined;
-const collections = () =>
-  (cachedCollections ??= eventCollections(readEventCatalogue()));
-const resolve = (slug: string) => {
-  const all = readEventCatalogue();
+export const dynamic = "force-dynamic";
+const resolve = async (slug: string) => {
+  const all = await readEventCatalogue();
   return {
     all,
     event: all.find((e) => e.slug === slug),
-    collection: collections().find((c) => c.slug === slug),
+    collection: eventCollections(all).find((c) => c.slug === slug),
   };
 };
-export function generateStaticParams() {
-  const all = readEventCatalogue();
-  return [
-    ...all.map((e) => ({ slug: e.slug! })),
-    ...collections().map((c) => ({ slug: c.slug })),
-  ];
-}
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params,
-    { event, collection } = resolve(slug);
+    { event, collection } = await resolve(slug);
   if (!event && !collection) return {};
   const title =
       (event
@@ -50,7 +39,9 @@ export async function generateMetadata({
         : collection!.title) + " | 3C Trix Events",
     description = event ? eventDescription(event) : collection!.description,
     url = SITE + "/events/" + slug,
-    image = event ? "/events/og/" + event.slug + ".webp" : "/og.png";
+    image = event
+      ? "/api/events/og/" + event.slug + "?v=" + (event.contentVersion || 1)
+      : "/og.png";
   return {
     title,
     description,
@@ -76,7 +67,7 @@ export default async function EventRoute({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params,
-    { all, event, collection } = resolve(slug);
+    { all, event, collection } = await resolve(slug);
   if (!event && !collection) notFound();
   return (
     <EventPageShell>

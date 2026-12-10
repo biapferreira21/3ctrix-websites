@@ -3,12 +3,17 @@ import {
   type Subscription,
   type SubscriptionEnv,
 } from "./event-subscriptions.ts";
+import {
+  platformCatalogue,
+  type PlatformEnv,
+} from "./event-platform.server.ts";
 export type { EventKV } from "./event-subscriptions.ts";
-export type AlertEnv = SubscriptionEnv & {
-  ASSETS?: { fetch(request: Request): Promise<Response> };
-  RESEND_API_KEY?: string;
-  CONTACT_FROM_EMAIL?: string;
-};
+export type AlertEnv = SubscriptionEnv &
+  PlatformEnv & {
+    ASSETS?: { fetch(request: Request): Promise<Response> };
+    RESEND_API_KEY?: string;
+    CONTACT_FROM_EMAIL?: string;
+  };
 const origin = "https://3ctrix.com";
 const ttl = 730 * 86400;
 const hash = async (s: string) =>
@@ -48,6 +53,16 @@ export function subscriptionPage(title: string, body: string, status = 200) {
   );
 }
 async function catalogue(env: AlertEnv) {
+  if (env.EVENTS_CATALOGUE_STORAGE === "supabase")
+    return platformCatalogue<{
+      id: string;
+      aliasIds?: string[];
+      name: string;
+      start: string;
+      end: string;
+      dateStatus: string;
+      website: string;
+    }>(env);
   if (!env.ASSETS) throw Error("assets-unavailable");
   const r = await env.ASSETS.fetch(
     new Request(origin + "/events/catalogue.json"),

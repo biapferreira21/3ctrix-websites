@@ -1,4 +1,5 @@
 export type PlatformEnv = {
+  EVENTS_CATALOGUE_STORAGE?: string;
   SUPABASE_SUBSCRIPTIONS_GATEWAY?: string;
   SUPABASE_SUBSCRIPTIONS_TOKEN?: string;
   EVENT_RATINGS_SECRET?: string;
@@ -51,7 +52,7 @@ export async function platformDB(
   });
   if (!r.ok) {
     let code = "unavailable";
-    if (resource.startsWith("auth/"))
+    if (resource.startsWith("auth/") || resource.startsWith("catalogue"))
       try {
         code = ((await r.json()) as { error?: string }).error || code;
       } catch {}
@@ -71,7 +72,7 @@ export const platformReply = (
 export const sameOrigin = (r: Request) =>
   r.headers.get("Origin") === new URL(r.url).origin &&
   r.headers.get("Sec-Fetch-Site") !== "cross-site";
-export async function readPlatformBody(request: Request) {
+export async function readPlatformBody(request: Request, limit = 10000) {
   if (!request.headers.get("Content-Type")?.includes("application/json"))
     throw new PlatformError(415, "Use the form on this website.");
   const reader = request.body?.getReader();
@@ -82,7 +83,7 @@ export async function readPlatformBody(request: Request) {
       const { value, done } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > 10000) {
+      if (size > limit) {
         await reader.cancel();
         throw new PlatformError(413, "Request is too large.");
       }
@@ -141,6 +142,10 @@ export async function requestLimit(
 }
 const catalogueCache = new WeakMap<object, Promise<unknown[]>>();
 export async function platformCatalogue<T>(env: PlatformEnv): Promise<T[]> {
+  if (env.EVENTS_CATALOGUE_STORAGE === "supabase") {
+    const { liveCatalogue } = await import("./event-catalogue-live.server.ts");
+    return (await liveCatalogue(env)).events as T[];
+  }
   if (!env.ASSETS) throw new PlatformError(503, "unavailable");
   const a = env.ASSETS;
   let value = catalogueCache.get(a);

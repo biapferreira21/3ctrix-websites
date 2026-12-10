@@ -45,6 +45,7 @@ export async function accountGateway(
     return json;
   }
   async function profile(user) {
+    if (!user.email_confirmed_at) throw Error("unconfirmed-profile");
     const u = new URL("/rest/v1/trix_member_profiles", projectUrl);
     u.searchParams.set("id", "eq." + user.id);
     u.searchParams.set("limit", "1");
@@ -55,6 +56,28 @@ export async function accountGateway(
     });
     if (!r.ok) throw Error("profile-unavailable");
     const row = (await r.json())[0] || null;
+    if (!row) {
+      const m = user.user_metadata || {};
+      const valid = (value, max) =>
+        typeof value === "string" &&
+        value.trim().length > 0 &&
+        value.length <= max &&
+        !/[\u0000-\u001f\u007f]/.test(value);
+      if (valid(m.first_name, 80) && valid(m.last_name, 80))
+        return saveProfile(
+          user,
+          {
+            firstName: m.first_name.trim(),
+            lastName: m.last_name.trim(),
+            phone:
+              valid(m.phone, 30) && /^\+?[\d\s()-]{6,30}$/.test(m.phone)
+                ? m.phone
+                : "",
+            country: valid(m.country, 80) ? m.country : "",
+          },
+          true,
+        );
+    }
     if (row && row.email !== user.email) {
       const syncURL = new URL(u);
       syncURL.searchParams.delete("limit");
@@ -69,6 +92,7 @@ export async function accountGateway(
     return row;
   }
   async function saveProfile(user, fields, ignore = false) {
+    if (!user.email_confirmed_at) throw Error("unconfirmed-profile");
     const url = new URL(
       "/rest/v1/trix_member_profiles?on_conflict=id",
       projectUrl,
@@ -125,19 +149,25 @@ export async function accountGateway(
   };
   try {
     if (action === "register") {
-      const p = new URL("/rest/v1/trix_member_profiles", projectUrl);
-      p.searchParams.set("email", "eq." + body.email);
-      p.searchParams.set("limit", "1");
-      const previousResponse = await transport(p, {
-        headers: admin,
-        signal: AbortSignal.timeout(10000),
-        cache: "no-store",
-      });
-      if (!previousResponse.ok) throw Error("profile-unavailable");
-      const previous = (await previousResponse.json())[0];
+      // Pending sign-ups live only in Auth, never in the member directory.
+      // GoTrue's admin filter is a search: match the email exactly before use.
+      let previous;
+      for (let page = 1; page <= 10; page++) {
+        const query = new URLSearchParams({
+          filter: body.email,
+          page: String(page),
+          per_page: "100",
+        });
+        const listing = await call("admin/users?" + query, "GET");
+        if (!Array.isArray(listing.users)) throw Error("auth-unavailable");
+        previous = listing.users.find(
+          (u) => u.email?.toLowerCase() === body.email.toLowerCase(),
+        );
+        if (previous || listing.users.length < 100) break;
+        if (page === 10) throw Error("auth-unavailable");
+      }
       if (previous) {
-        const existing = await call("admin/users/" + previous.id, "GET");
-        if (existing.email_confirmed_at)
+        if (previous.email_confirmed_at)
           return result({ alreadyRegistered: true });
         const link = await call("admin/generate_link", "POST", {
           type: "magiclink",
@@ -151,14 +181,18 @@ export async function accountGateway(
           type: "signup",
           email: body.email,
           password: body.password,
-          data: { first_name: body.firstName, last_name: body.lastName },
+          data: {
+            first_name: body.firstName,
+            last_name: body.lastName,
+            phone: body.phone || null,
+            country: body.country || null,
+          },
         });
       } catch (e) {
         if (["email_exists", "user_already_exists"].includes(e.code))
           return result({ alreadyRegistered: true });
         throw e;
       }
-      await saveProfile(link, body, true);
       return result({ token_hash: link.hashed_token, type: "signup" });
     }
     if (action === "login")

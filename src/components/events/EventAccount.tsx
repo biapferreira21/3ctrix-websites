@@ -8,6 +8,11 @@ import {
   useState,
 } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
+const EventManagementLink = dynamic(
+  () => import("./EventManager").then((m) => m.EventManagementLink),
+  { ssr: false },
+);
 import { Bookmark, UserRound, X, LogOut } from "lucide-react";
 import type { Member } from "@/lib/event-account.server";
 type Mode = "login" | "signup" | "recover" | "profile" | "password";
@@ -408,6 +413,7 @@ export function EventAccountPage() {
         <>
           <p>{user.email}</p>
           <div className="ev-member-actions">
+            <EventManagementLink />
             <Link className="ev-primary" href="/events/plans">
               Open my plan
             </Link>

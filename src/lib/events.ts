@@ -46,6 +46,7 @@ export type DirectoryEvent = {
   metrics: EventMetric[];
   slug?: string;
   updatedAt?: string;
+  contentVersion?: number;
   region?: string;
   reviewStatus?: "reviewed" | "needs-review";
   sharedSeriesWith?: string;

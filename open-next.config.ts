@@ -1,6 +1,6 @@
 import { defineCloudflareConfig } from "@opennextjs/cloudflare";
 import staticAssetsCache from "@opennextjs/cloudflare/overrides/incremental-cache/static-assets-incremental-cache";
 
-// Every event/collection is prerendered; serve that immutable build snapshot
-// through the existing ASSETS binding, including RSC navigation requests.
+// Keep static studio pages in the existing assets cache. Event pages and the
+// sitemap are dynamic and read the private Supabase-backed catalogue at runtime.
 export default defineCloudflareConfig({ incrementalCache: staticAssetsCache });
