@@ -121,3 +121,6 @@ prior=ROOT/'src/content/events/deduplication.json'
 old=json.loads(prior.read_text()) if prior.exists() else []
 (prior).write_text(json.dumps(old+[m for m in merges if m not in old],indent=2)+'\n')
 print(metadata);print('new merges',merges)
+
+# Public labels, slugs and private-note separation are shared with the web build.
+subprocess.run(['node',str(ROOT/'scripts/prepare-events-public.mjs')],cwd=ROOT,check=True)

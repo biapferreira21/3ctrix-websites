@@ -21,8 +21,8 @@ export const metadata: Metadata = {
     images: [
       {
         url: "/og.png",
-        width: 1792,
-        height: 919,
+        width: 1200,
+        height: 615,
         alt: "3C Trix — events, media, research and technology",
       },
     ],

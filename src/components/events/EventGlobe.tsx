@@ -4,7 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Minus, Plus, RotateCcw, X } from "lucide-react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { categoryColors, dateLabel, type DirectoryEvent } from "@/lib/events";
+import { clusterLocations, type MapCluster } from "@/lib/event-map";
+import {
+  categoryColors,
+  dateLabel,
+  eventCount,
+  type DirectoryEvent,
+} from "@/lib/events";
 
 type Feature = {
   geometry: { type: string; coordinates: number[][][] | number[][][][] };
@@ -34,6 +40,7 @@ export default function EventGlobe({
   onEvent: (id: string) => void;
   selectedPlace: string | null;
 }) {
+  const clusterPick = useRef<(name: string) => void>(() => {});
   const mount = useRef<HTMLDivElement>(null),
     controlsRef = useRef<OrbitControls | null>(null),
     cameraRef = useRef<THREE.PerspectiveCamera | null>(null),
@@ -41,8 +48,9 @@ export default function EventGlobe({
     [ready, setReady] = useState(false),
     [hover, setHover] = useState(""),
     [activePlace, setActivePlace] = useState<string | null>(null),
+    [activeItems, setActiveItems] = useState<DirectoryEvent[] | null>(null),
     [labels, setLabels] = useState<
-      { name: string; x: number; y: number; count: number }[]
+      { name: string; x: number; y: number; count: number; text?: string }[]
     >([]);
   const groups = useMemo(() => {
     const m = new Map<string, DirectoryEvent[]>();
@@ -57,6 +65,7 @@ export default function EventGlobe({
   }, [events]);
   useEffect(() => {
     setActivePlace(null);
+    setActiveItems(null);
   }, [groups]);
   const pick = useRef(onEvent);
   useEffect(() => {
@@ -200,6 +209,42 @@ export default function EventGlobe({
           );
         });
         scene.add(markers);
+        const countryMarkers = new THREE.InstancedMesh(
+          new THREE.OctahedronGeometry(1),
+          new THREE.MeshBasicMaterial({ color: "#896827" }),
+          groups.length,
+        );
+        scene.add(countryMarkers);
+        let cityClusters: MapCluster<DirectoryEvent>[] = [],
+          countryClusters: MapCluster<DirectoryEvent>[] = [];
+        let currentClusters: MapCluster<DirectoryEvent>[] = [];
+        const selectCluster = (cluster: MapCluster<DirectoryEvent>) => {
+          if (cluster.places.length > 1 && camera.position.length() > 1.85) {
+            camera.position.copy(
+              point(
+                cluster.lat,
+                cluster.lon,
+                Math.max(1.75, camera.position.length() * 0.65),
+              ),
+            );
+            controls.update();
+            return;
+          }
+          if (cluster.items.length === 1) pick.current(cluster.items[0].id);
+          else {
+            setActivePlace(
+              cluster.places.length > 1
+                ? cluster.places.length + " nearby locations"
+                : cluster.name,
+            );
+            setActiveItems(cluster.items);
+          }
+        };
+        clusterPick.current = (name: string) => {
+          const cluster = currentClusters.find((c) => c.name === name);
+          if (cluster) selectCluster(cluster);
+        };
+
         const ring = new THREE.Mesh(
           new THREE.TorusGeometry(1.79, 0.003, 8, 160),
           new THREE.MeshBasicMaterial({
@@ -227,26 +272,64 @@ export default function EventGlobe({
         observer.observe(root!);
         resize();
         const updateMarkers = () => {
-          groups.forEach(([, items], i) => {
+          camera.updateMatrixWorld();
+          const locations = groups.flatMap(([name, items]) => {
             const [lat, lon] = items[0].coordinates!,
-              p = point(lat, lon, 1.601);
-            const pixels =
-              items.length > 1
-                ? Math.min(9, 5 + Math.log2(items.length + 1))
-                : 5;
-            const radius =
-              (2 *
-                Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) *
-                camera.position.distanceTo(p) *
-                pixels) /
-              root!.clientHeight;
-            dummy.position.copy(point(lat, lon, 1.6 + radius * 0.4));
-            dummy.scale.setScalar(radius);
-            dummy.updateMatrix();
-            markers.setMatrixAt(i, dummy.matrix);
+              p = point(lat, lon, 1.61);
+            if (p.dot(camera.position) < 2.57) return [];
+            const projected = p.clone().project(camera);
+            return [
+              {
+                name,
+                items,
+                lat,
+                lon,
+                countryOnly: items[0].precision === "country",
+                x: ((projected.x + 1) * root!.clientWidth) / 2,
+                y: ((1 - projected.y) * root!.clientHeight) / 2,
+              },
+            ];
           });
-          markers.instanceMatrix.needsUpdate = true;
-          markers.computeBoundingSphere();
+          currentClusters = clusterLocations(locations, 26);
+          cityClusters = currentClusters.filter((c) => !c.countryOnly);
+          countryClusters = currentClusters.filter((c) => c.countryOnly);
+          const update = (
+            mesh: THREE.InstancedMesh,
+            clusters: MapCluster<DirectoryEvent>[],
+          ) => {
+            mesh.count = clusters.length;
+            clusters.forEach((c, i) => {
+              const p = point(c.lat, c.lon, 1.601),
+                pixels =
+                  c.places.length > 1
+                    ? 10
+                    : Math.min(9, 5 + Math.log2(c.items.length + 1));
+              const radius =
+                (2 *
+                  Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) *
+                  camera.position.distanceTo(p) *
+                  pixels) /
+                root!.clientHeight;
+              dummy.position.copy(point(c.lat, c.lon, 1.6 + radius * 0.4));
+              dummy.scale.setScalar(radius);
+              dummy.updateMatrix();
+              mesh.setMatrixAt(i, dummy.matrix);
+              if (!c.countryOnly)
+                mesh.setColorAt(
+                  i,
+                  new THREE.Color(
+                    c.places.length > 1
+                      ? "#1e543a"
+                      : categoryColors[c.items[0].category] || "#5476a6",
+                  ),
+                );
+            });
+            mesh.instanceMatrix.needsUpdate = true;
+            if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+            mesh.computeBoundingSphere();
+          };
+          update(markers, cityClusters);
+          update(countryMarkers, countryClusters);
         };
         let lastLabelUpdate = 0,
           lastLabelKey = "";
@@ -258,33 +341,36 @@ export default function EventGlobe({
             x: number;
             y: number;
             count: number;
+            text?: string;
           }[] = [];
-          if (camera.position.length() < 4.25) {
-            for (const [name, items] of [...groups].sort(
-              (a, b) => b[1].length - a[1].length,
-            )) {
-              const p = point(
-                items[0].coordinates![0],
-                items[0].coordinates![1],
-                1.61,
-              );
-              if (p.dot(camera.position) < 2.57) continue;
-              const projected = p.project(camera),
-                x = Math.round(((projected.x + 1) * root!.clientWidth) / 2),
-                y = Math.round(((1 - projected.y) * root!.clientHeight) / 2);
-              if (
-                x < 55 ||
-                x > root!.clientWidth - 55 ||
-                y < 85 ||
-                y > root!.clientHeight - 100 ||
-                visible.some(
-                  (v) => Math.abs(v.x - x) < 105 && Math.abs(v.y - y) < 36,
-                )
+          for (const cluster of [...currentClusters].sort(
+            (a, b) => b.items.length - a.items.length,
+          )) {
+            if (camera.position.length() >= 4.25 && cluster.places.length === 1)
+              continue;
+            const x = Math.round(cluster.x),
+              y = Math.round(cluster.y);
+            if (
+              x < 55 ||
+              x > root!.clientWidth - 55 ||
+              y < 85 ||
+              y > root!.clientHeight - 100 ||
+              visible.some(
+                (v) => Math.abs(v.x - x) < 105 && Math.abs(v.y - y) < 36,
               )
-                continue;
-              visible.push({ name, x, y, count: items.length });
-              if (visible.length >= 18) break;
-            }
+            )
+              continue;
+            visible.push({
+              name: cluster.name,
+              x,
+              y,
+              count: cluster.items.length,
+              text:
+                cluster.places.length > 1
+                  ? cluster.places.length + " locations"
+                  : cluster.name.split(",")[0],
+            });
+            if (visible.length >= 18) break;
           }
           const key = JSON.stringify(visible);
           if (key !== lastLabelKey) {
@@ -302,30 +388,38 @@ export default function EventGlobe({
             -((e.clientY - rect.top) / rect.height) * 2 + 1,
           );
           raycaster.setFromCamera(mouse, camera);
-          const hit = raycaster.intersectObjects([globe, markers])[0];
-          return hit?.object === markers ? hit.instanceId : undefined;
+          const hit = raycaster.intersectObjects([
+            globe,
+            markers,
+            countryMarkers,
+          ])[0];
+          return hit?.object === markers
+            ? cityClusters[hit.instanceId!]
+            : hit?.object === countryMarkers
+              ? countryClusters[hit.instanceId!]
+              : undefined;
         };
         const pointerDown = (e: PointerEvent) => {
           down = { x: e.clientX, y: e.clientY };
         };
         const pointerUp = (e: PointerEvent) => {
           if (Math.hypot(down.x - e.clientX, down.y - e.clientY) > 5) return;
-          const index = intersect(e);
-          if (index !== undefined) {
-            const [name, items] = groups[index];
-            if (items.length === 1) pick.current(items[0].id);
-            else setActivePlace(name);
-          }
+          const cluster = intersect(e);
+          if (cluster) selectCluster(cluster);
         };
         const pointerMove = (e: PointerEvent) => {
-          const index = intersect(e);
+          const cluster = intersect(e);
           setHover(
-            index !== undefined
-              ? groups[index][0] + " · " + groups[index][1].length + " events"
+            cluster
+              ? eventCount(cluster.items.length) +
+                  (cluster.places.length > 1
+                    ? " across " +
+                      cluster.places.length +
+                      " locations · click to zoom"
+                    : " · " + cluster.name)
               : "",
           );
-          renderer!.domElement.style.cursor =
-            index !== undefined ? "pointer" : "grab";
+          renderer!.domElement.style.cursor = cluster ? "pointer" : "grab";
         };
         const contextLost = (e: Event) => {
           e.preventDefault();
@@ -393,6 +487,8 @@ export default function EventGlobe({
     cameraRef.current?.position.multiplyScalar(factor).clampLength(1.72, 7);
     controlsRef.current?.update();
   };
+  const popupItems =
+    activeItems || groups.find((g) => g[0] === activePlace)?.[1] || [];
   return (
     <div className="ev-globe">
       <div className="ev-globe-title">
@@ -414,6 +510,11 @@ export default function EventGlobe({
           Drawing your world…
         </div>
       ) : null}
+      <div className="ev-map-legend">
+        <span>● City / nearby locations</span>
+        <span>◆ Country reference only</span>
+        <span>Click grouped pins to zoom</span>
+      </div>
       <div className="ev-globe-controls">
         <button type="button" aria-label="Zoom in" onClick={() => zoom(0.85)}>
           <Plus size={17} />
@@ -441,13 +542,9 @@ export default function EventGlobe({
             type="button"
             key={label.name}
             style={{ left: label.x, top: label.y + 9 }}
-            onClick={() => {
-              const items = groups.find((g) => g[0] === label.name)![1];
-              if (items.length === 1) onEvent(items[0].id);
-              else setActivePlace(label.name);
-            }}
+            onClick={() => clusterPick.current(label.name)}
           >
-            {label.name.split(",")[0]} <b>{label.count}</b>
+            {label.text || label.name.split(",")[0]} <b>{label.count}</b>
           </button>
         ))}
       </div>
@@ -467,24 +564,22 @@ export default function EventGlobe({
             </button>
           </div>
           <p>
-            {groups.find((g) => g[0] === activePlace)?.[1].length} events ·
-            {groups.find((g) => g[0] === activePlace)?.[1][0].precision === "country"
+            {eventCount(popupItems.length)} ·
+            {popupItems[0]?.precision === "country"
               ? "approximate country reference"
               : "city-centre location"}
           </p>
           <div className="ev-map-popup-list">
-            {groups
-              .find((g) => g[0] === activePlace)?.[1]
-              .map((e) => (
-                <button type="button" key={e.id} onClick={() => onEvent(e.id)}>
-                  <i style={{ background: categoryColors[e.category] }} />
-                  <strong>{e.name}</strong>
-                  <span>
-                    {e.category} · {dateLabel(e)}
-                  </span>
-                  <ArrowUpRight size={13} />
-                </button>
-              ))}
+            {popupItems.map((e) => (
+              <button type="button" key={e.id} onClick={() => onEvent(e.id)}>
+                <i style={{ background: categoryColors[e.category] }} />
+                <strong>{e.name}</strong>
+                <span>
+                  {e.category} · {dateLabel(e)}
+                </span>
+                <ArrowUpRight size={13} />
+              </button>
+            ))}
           </div>
         </section>
       )}
@@ -497,6 +592,7 @@ export default function EventGlobe({
             if (e.target.value) {
               onPlace(e.target.value);
               setActivePlace(e.target.value);
+              setActiveItems(null);
               const items = groups.find((g) => g[0] === e.target.value)![1];
               cameraRef.current?.position.copy(
                 point(items[0].coordinates![0], items[0].coordinates![1], 2.2),
@@ -508,7 +604,7 @@ export default function EventGlobe({
           <option value="">Choose a city or country</option>
           {groups.map(([name, items]) => (
             <option key={name} value={name}>
-              {name} · {items.length} events
+              {name} · {eventCount(items.length)}
             </option>
           ))}
         </select>

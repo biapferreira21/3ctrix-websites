@@ -13,7 +13,16 @@ export const metadata: Metadata = {
     url: "/events",
     description:
       "A world of AI, technology, crypto and fintech events. Explore by place, date or topic.",
+    images: [
+      {
+        url: "/og.png",
+        width: 1200,
+        height: 615,
+        alt: "3C Trix Events — discover technology events",
+      },
+    ],
   },
+  twitter: { card: "summary_large_image", images: ["/og.png"] },
 };
 
 export default function EventsPage() {

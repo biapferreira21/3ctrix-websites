@@ -87,20 +87,26 @@ test("reach preserves missingness, excludes parent organisations and uses only d
   e.metrics = [{ type: "linkedin", value: 1_000_000, scope: "organizer" }];
   assert.deepEqual(reach(e), { score: null, signals: 0 });
   e.metrics.push({ type: "attendance", value: 200_000, scope: "event" });
-  assert.deepEqual(reach(e), { score: 100, signals: 1 });
+  assert.deepEqual(reach(e), { score: null, signals: 1 });
   e.metrics = [{ type: "linkedin", value: 0, scope: "event" }];
-  assert.deepEqual(reach(e), { score: 0, signals: 1 });
+  assert.deepEqual(reach(e), { score: null, signals: 1 });
   const low = {
       ...e,
       id: "low",
       name: "low",
-      metrics: [{ type: "linkedin", value: 500, scope: "event" }],
+      metrics: [
+        { type: "linkedin", value: 500, scope: "event" },
+        { type: "attendance", value: 100, scope: "event" },
+      ],
     },
     high = {
       ...e,
       id: "high",
       name: "high",
-      metrics: [{ type: "linkedin", value: 5000, scope: "series" }],
+      metrics: [
+        { type: "linkedin", value: 5000, scope: "series" },
+        { type: "attendance", value: 1000, scope: "event" },
+      ],
     },
     unknown = { ...e, id: "unknown", name: "unknown", metrics: [] };
   assert.deepEqual(
@@ -240,7 +246,7 @@ test("canonical places, aliases and reviewed rebrands retain every source and wo
       { ...initialEventFilters, search: "Web Summit" },
       "2026-12-10",
     ).length,
-    8,
+    9,
   );
   assert.equal(
     filterEvents(
@@ -250,7 +256,7 @@ test("canonical places, aliases and reviewed rebrands retain every source and wo
     ).length,
     14,
   );
-  for (const city of ["Amsterdam", "Munich", "New York City", "Cape Town"])
+  for (const city of ["Amsterdam", "Munich", "New York", "Cape Town"])
     assert.ok(
       events.some((e) => e.city === city),
       city,

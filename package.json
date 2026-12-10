@@ -2,7 +2,7 @@
   "name": "3c-trix-studio",
   "version": "1.0.0",
   "private": true,
-  "description": "Landing page da 3C Trix Studio — criação e redesign de websites para pequenos negócios.",
+  "description": "Landing page da 3C Trix Studio \u2014 cria\u00e7\u00e3o e redesign de websites para pequenos neg\u00f3cios.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -11,7 +11,8 @@
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
-    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
+    "prebuild": "node scripts/prepare-events-public.mjs && node scripts/build-event-images.mjs"
   },
   "dependencies": {
     "framer-motion": "^11.18.2",

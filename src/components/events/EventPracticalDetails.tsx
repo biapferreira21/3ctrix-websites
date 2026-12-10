@@ -1,4 +1,5 @@
 "use client";
+import { trackEventAction } from "@/lib/events-tracking";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Bell, Download } from "lucide-react";
@@ -23,6 +24,7 @@ export function CalendarDownload({ event }: { event: DirectoryEvent }) {
       type="button"
       className="ev-ics"
       onClick={() => {
+        trackEventAction("calendar", event.id);
         const text = makeEventICS(event);
         if (!text) return;
         const url = URL.createObjectURL(

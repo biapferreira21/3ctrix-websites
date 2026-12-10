@@ -191,3 +191,38 @@ test("expired index does not prevent requesting a new date alert", async () => {
     f.restore();
   }
 });
+
+test("newsletter requires email confirmation and is excluded from automatic date notifications", async () => {
+  const f = fixture();
+  try {
+    const response = await alertRequest(
+      f.request({ ...f.payload, eventId: "__newsletter" }),
+      f.env,
+    );
+    assert.equal(response.status, 200);
+    assert.equal(f.emails.length, 1);
+    assert.match(f.emails[0].subject, /newsletter/);
+    const url = f.emails[0].text.match(
+      /https:\/\/3ctrix.com\/api\/events\/alerts\?action=confirm&token=[a-z0-9-]+/,
+    )[0];
+    const html = await (await alertRequest(new Request(url), f.env)).text();
+    assert.match(html, /Confirm your newsletter subscription/);
+    await alertRequest(
+      new Request(url, {
+        method: "POST",
+        body: new URLSearchParams({
+          token: new URL(url).searchParams.get("token"),
+        }),
+      }),
+      f.env,
+    );
+    await notifyConfirmedDates(f.env);
+    assert.equal(
+      f.emails.length,
+      1,
+      "no newsletter campaign is sent by the date-alert cron",
+    );
+  } finally {
+    f.restore();
+  }
+});
