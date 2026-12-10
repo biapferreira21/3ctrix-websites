@@ -97,6 +97,25 @@ export default function PrivacyPolicyPage() {
           days.
         </p>
       </Section>
+      <Section title="8. Event ratings">
+        <p>
+          Event ratings are separate from newsletter subscriptions and do not
+          require an email address. When you save a rating, an essential
+          first-party cookie identifies your browser for up to 12 months so you
+          can update or remove your own review. It is not used for advertising
+          or analytics.
+        </p>
+        <p>
+          Supabase stores your scores, the edition year, timestamps and a
+          protected browser reference. Only aggregate scores and review counts
+          are public. Raw IP addresses are not stored; a protected request-limit
+          key expires within 24 hours. Reviews are self-reported, not verified
+          attendance. Ratings older than three years, and editions outside the
+          recent four-year window, are removed by the daily retention task.
+          Clearing the cookie prevents browser-based access to your previous
+          review; contact 3C Trix for help.
+        </p>
+      </Section>
     </LegalLayout>
   );
 }

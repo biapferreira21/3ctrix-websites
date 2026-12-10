@@ -23,6 +23,7 @@ export function CalendarDownload({ event }: { event: DirectoryEvent }) {
     <button
       type="button"
       className="ev-ics"
+      title="Use the .ics file in any calendar app, without a Google account"
       onClick={() => {
         trackEventAction("calendar", event.id);
         const text = makeEventICS(event);
@@ -48,7 +49,7 @@ export function CalendarDownload({ event }: { event: DirectoryEvent }) {
 export function EventPracticalDetails({ event }: { event: DirectoryEvent }) {
   const d = event.details,
     price = d?.priceFrom;
-  let time = "Not published";
+  let time = "Time TBA";
   if (d?.startsAt) {
     time =
       /(?:[zZ]|[+-]\d\d:?\d\d)$/.test(d.startsAt) &&
@@ -70,24 +71,24 @@ export function EventPracticalDetails({ event }: { event: DirectoryEvent }) {
     : undefined;
   return (
     <section className="ev-practical" aria-labelledby="ev-practical-title">
-      <h3 id="ev-practical-title">Plan your visit</h3>
+      <h3 id="ev-practical-title">At a glance</h3>
       <div className="ev-practical-grid">
         <div>
           <span>Start time</span>
           <strong>{time}</strong>
           <small>
             {event.timeZone
-              ? event.timeZone + " · local city timezone"
+              ? event.timeZone
               : d?.startsAt
                   ?.match(/(Z|[+-]\d\d:?\d\d)$/)?.[1]
                   ?.replace(/^Z$/, "UTC")
-                  ?.replace(/^([+-])/, "UTC$1") || "Time zone not recorded"}
+                  ?.replace(/^([+-])/, "UTC$1") || ""}
           </small>
         </div>
         <div>
           <span>Venue</span>
-          <strong>{d?.venueName || "Not yet recorded"}</strong>
-          <small>{d?.venueAddress || "Street address not yet recorded"}</small>
+          <strong>{d?.venueName || "Venue TBA"}</strong>
+          {d?.venueAddress && <small>{d.venueAddress}</small>}
           <LinkOut href={map}>Venue map</LinkOut>
         </div>
         <div>
@@ -100,7 +101,7 @@ export function EventPracticalDetails({ event }: { event: DirectoryEvent }) {
                   currency: price.currency,
                   maximumFractionDigits: 2,
                 }).format(price.amount)
-              : "Price not yet recorded"}
+              : "Price TBA"}
           </strong>
           {price && (
             <small>
@@ -110,40 +111,22 @@ export function EventPracticalDetails({ event }: { event: DirectoryEvent }) {
           )}
           {d?.ticketTypes?.length ? (
             <small>{d.ticketTypes.join(" · ")}</small>
-          ) : (
-            <small>Ticket types not yet recorded</small>
-          )}
+          ) : null}
           <LinkOut href={d?.ticketURL}>Tickets / registration</LinkOut>
         </div>
         <div>
           <span>Programme</span>
           <LinkOut href={d?.agendaURL}>Agenda / programme</LinkOut>
           <LinkOut href={d?.speakersURL}>Speakers</LinkOut>
-          {d?.speakers?.length ? (
-            <small>{d.speakers.join(" · ")}</small>
-          ) : (
-            <small>
-              {d?.speakersURL
-                ? "View the organiser’s latest speaker information."
-                : "Speaker list not yet recorded."}
-            </small>
+          {d?.speakers?.length ? <small>{d.speakers.join(" · ")}</small> : null}
+          {!d?.agendaURL && !d?.speakersURL && !d?.speakers?.length && (
+            <strong>Programme TBA</strong>
           )}
-          {!d?.agendaURL && <small>Agenda not yet recorded.</small>}
         </div>
       </div>
       {d?.qualification && (
         <p className="ev-practical-note">{d.qualification}</p>
       )}
-      <p className="ev-practical-note">
-        Missing details are not estimates. Check the organiser’s current booking
-        conditions.
-        {event.detailsSources?.map((s, i) => (
-          <span key={i}>
-            {" "}
-            <LinkOut href={s.url}>Official source · {s.asOf}</LinkOut>
-          </span>
-        ))}
-      </p>
       {!event.start && <DateAlert event={event} />}
     </section>
   );

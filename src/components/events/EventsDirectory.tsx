@@ -4,6 +4,9 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EventsNewsletter } from "./EventsNewsletter";
+import { EventDetailPage } from "./EventDetailPage";
+import { useEventRatings } from "./useEventRatings";
+import { withEventRatings } from "@/lib/event-ratings";
 import { WeeklyAgenda } from "./WeeklyAgenda";
 import { trackEventAction } from "@/lib/events-tracking";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -26,11 +29,6 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import {
-  CalendarDownload,
-  EventPracticalDetails,
-} from "./EventPracticalDetails";
-import {
-  calendarLink,
   categories,
   categoryColors,
   dateLabel,
@@ -129,18 +127,21 @@ function Reach({ event }: { event: DirectoryEvent }) {
   return (
     <span
       className="ev-reach"
-      title="Event index out of 100. Missing inputs contribute no points; 0 means no comparable data."
+      title="Event index out of 100: recorded reach and recent community ratings."
     >
       <b>{r.score}</b>
       <span className="ev-reach-track">
         <i style={{ width: r.score + "%" }} />
       </span>
       <small>
-        {r.signals === 0
-          ? "No data"
-          : r.signals < 2
-            ? "Limited data"
-            : "Recorded data"}
+        {event.rating?.count
+          ? event.rating.count +
+            (event.rating.count === 1 ? " rating" : " ratings")
+          : r.signals === 0
+            ? "No data"
+            : r.signals < 2
+              ? "Limited data"
+              : "Recorded data"}
       </small>
     </span>
   );
@@ -161,10 +162,15 @@ export function EventsDirectory({
 }) {
   const router = useRouter();
   const [countryQuery, setCountryQuery] = useState("");
-  const [data, setData] = useState<DirectoryEvent[]>([]),
+  const [catalogueData, setData] = useState<DirectoryEvent[]>([]),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true),
     [attempt, setAttempt] = useState(0);
+  const summaries = useEventRatings();
+  const data = useMemo(
+    () => withEventRatings(catalogueData, summaries),
+    [catalogueData, summaries],
+  );
   const [view, setView] = useState<View>("ranking"),
     [filters, setFilters] = useState(initialFilters),
     [sort, setSort] = useState("reach"),
@@ -1275,158 +1281,10 @@ export function EventsDirectory({
                 <X size={19} />
               </button>
             </div>
-            <h2 id="ev-detail-title">{event.name}</h2>
-            <p className="ev-detail-location">
-              <MapPin size={15} />
-              {event.city || "Location TBA"}
-              {event.countryCode ? ", " + event.country : ""}{" "}
-              <span>· {event.format}</span>
-            </p>
-            <div className="ev-detail-dates">
-              <CalendarDays size={20} />
-              <div>
-                <b>{dateLabel(event)}</b>
-                <DateState event={event} />
-              </div>
-              {calendarLink(event) && (
-                <External
-                  href={calendarLink(event)!}
-                  className="ev-add-calendar"
-                >
-                  Add to calendar
-                </External>
-              )}
-              {event.start && <CalendarDownload event={event} />}
+            <div id="ev-detail-title" className="sr-only">
+              {event.name}
             </div>
-            {event.start && (
-              <p className="ev-calendar-help">
-                Google Calendar may require sign-in. The .ics file works with
-                calendar apps without a Google account. If no start time is
-                published, it is saved as an all-day placeholder. Google
-                Calendar uses an all-day placeholder unless both start and end
-                times are published.
-              </p>
-            )}
-            <p className="ev-description">{event.description}</p>
-            {event.descriptionSource && (
-              <External
-                href={event.descriptionSource}
-                className="ev-description-source"
-              >
-                Based on the official event overview
-              </External>
-            )}
-            <div className="ev-detail-topics">
-              {event.topics.map((t) => (
-                <Category key={t} name={t} />
-              ))}
-            </div>
-            <EventPracticalDetails key={event.id} event={event} />
-            <section className="ev-evidence">
-              <div>
-                <h3>Relevance, with context.</h3>
-                <button type="button" onClick={() => setMethod(true)}>
-                  <Info size={14} /> Methodology
-                </button>
-              </div>
-              <div className="ev-score-summary">
-                <Reach event={event} />
-                <p>
-                  Event index · a discovery signal, not a quality rating.
-                  Incomplete data receives fewer points.
-                </p>
-              </div>
-              {event.metrics.length ? (
-                event.metrics
-                  .filter((m) => m.type !== "linkedin")
-                  .map((m, i) => (
-                    <div className="ev-metric" key={i}>
-                      <div>
-                        <strong>{fullNumber(m.value)}</strong>
-                        <span>{metricNames[m.type]}</span>
-                      </div>
-                      <div>
-                        <External href={m.source}>
-                          {m.label || "View source"}
-                        </External>
-                        <small>
-                          {m.scope === "organizer"
-                            ? "Organisation / network — excluded from index"
-                            : m.scope === "series"
-                              ? "Event series — not this local edition"
-                              : "Event page / edition"}{" "}
-                          · {m.edition ? `Edition ${m.edition} · ` : ""}as of{" "}
-                          {m.asOf}
-                        </small>
-                        {m.qualification && <small>{m.qualification}</small>}
-                      </div>
-                    </div>
-                  ))
-              ) : (
-                <p className="ev-footnote">
-                  Social follower counts are kept internal. The event index
-                  summarises the available inputs; 0 means no comparable data.
-                </p>
-              )}
-            </section>
-            <details className="ev-source-details">
-              <summary>Dates, location & sources</summary>
-              <p>
-                <b>Dates:</b> {event.dateNote}
-              </p>
-
-              <p>
-                <b>Last recorded check:</b> {event.verifiedAt || "Not recorded"}
-                . The catalogue is a snapshot; verify current details before
-                booking.
-              </p>
-              <p>
-                <b>Map precision:</b>{" "}
-                {event.precision === "city"
-                  ? "City centre, not the event venue"
-                  : event.precision === "country"
-                    ? "Country reference point; exact city not mapped"
-                    : "Online or location not established"}
-                .
-              </p>
-
-              {event.linkedin && (
-                <External href={event.linkedin}>LinkedIn page</External>
-              )}
-              {Object.entries(event.socials).map(([name, url]) => (
-                <External key={name} href={url}>
-                  {name}
-                </External>
-              ))}
-            </details>
-            <div className="ev-detail-actions">
-              {event.website ? (
-                <External href={event.website} className="ev-primary">
-                  Visit official website
-                </External>
-              ) : (
-                <span>Official website to be verified</span>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  void navigator.clipboard
-                    ?.writeText(location.href)
-                    .then(() => {
-                      const n = document.getElementById("ev-copy-message");
-                      if (n) n.textContent = "Link copied";
-                    })
-                    .catch(() => {
-                      const n = document.getElementById("ev-copy-message");
-                      if (n)
-                        n.textContent = "Copy the URL from your address bar.";
-                    });
-                }}
-              >
-                Share event
-              </button>
-              <span id="ev-copy-message" role="status" />
-            </div>
+            <EventDetailPage key={event.id} event={event} asOf={today} />
           </>
         )}
       </dialog>
@@ -1499,8 +1357,8 @@ export function EventsDirectory({
         <h2 id="ev-method-title">An index, not a verdict.</h2>
         <p>
           Every event has an index from 0 to 100 to help you explore the
-          directory. It is a discovery signal, not a rating of quality or a
-          prediction of attendance.
+          directory. It combines recorded reach with community experience and
+          does not predict attendance.
         </p>
         <h3>What goes into the number?</h3>
         <p>
@@ -1520,6 +1378,27 @@ export function EventsDirectory({
           audience contributes once, on the next dated edition. The default
           order puts dated events first, then sorts by index and uses the next
           date to break ties.
+        </p>
+        <h3>Community experience</h3>
+        <p>
+          People rate venue, speakers, networking, exhibitors, programme,
+          organisation and value from 0 to 10. At least three areas are
+          required; skipped areas are not zeroes. Annual editions in the same
+          city share feedback, with the attended years shown. Different cities
+          keep separate ratings.
+        </p>
+        <p>
+          Each review is weighted by its completed criteria and recency: 1 / (1
+          + 0.5 × years ago). The community average is smoothed with five
+          neutral 6/10 reviews. Its index weight is 60% × n / (n + 20), where n
+          is the effective review count. More recent, complete feedback
+          gradually increases its influence. Without ratings, the original reach
+          index applies.
+        </p>
+        <p>
+          Ratings are self-reported, not verified attendance. A browser can save
+          one review per local event series and change or remove it. Request
+          limits discourage bulk submissions.
         </p>
         <h3>How to use the directory</h3>
         <p>

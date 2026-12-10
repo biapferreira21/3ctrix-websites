@@ -21,7 +21,7 @@ Use Cloudflare server secrets or a private local environment file, never `NEXT_P
 
 `EVENTS_STORE` remains bound for short-lived rate limits and anonymous website metrics. With the database active, subscriber records and their token mappings are stored in Supabase, not newly written to KV. Configuration/database failures return an error; they never silently switch back to stale KV data.
 
-The Edge Function accepts only authenticated server requests to `trix_event_subscriptions` and `trix_subscription_migrations`. It denies browser-origin requests, exposes no CORS, restricts methods/query parameters, suppresses upstream errors and never returns its Supabase key. `verify_jwt` is false because the function authenticates its own 256-bit key using a constant-time comparison of its SHA-256 digest. The project key stays in Supabase's injected environment (modern secret keys preferred, legacy service-role fallback).
+The Edge Function accepts only authenticated server requests to the explicit subscription/rating resource allowlist. Newsletter storage uses `trix_event_subscriptions` and `trix_subscription_migrations`; the community-rating resources are described below. It denies browser-origin requests, exposes no CORS, restricts methods/query parameters, suppresses upstream errors and never returns its Supabase key. `verify_jwt` is false because the function authenticates its own 256-bit key using a constant-time comparison of its SHA-256 digest. The project key stays in Supabase's injected environment (modern secret keys preferred, legacy service-role fallback).
 
 Function source is in `functions/trix-subscriptions`. Deployment additionally requires an ignored `auth-config.json` containing only `{ "tokenHash": "<64-character SHA-256 digest>" }`. Generate a fresh 32-byte base64url token securely, configure its digest, deploy the function, and put the raw token only in Cloudflare's server secret. Never commit or print the raw token. To rotate, pause subscriptions, replace the hash/function and matching Cloudflare token, verify the connection, then resume.
 
@@ -77,3 +77,24 @@ It checks confirmation, cancellation and database state, then removes any remain
 - Security, performance and health checks completed with no warning or critical issues. Policy-free private RLS tables produce intentional informational notices; newly created indexes may initially be reported unused.
 
 This change does not activate billing or cancel any other organisation's existing subscription. Newsletter campaign drafts remain prepared for owner review and are not scheduled or sent.
+
+## Community event ratings
+
+`20261210150037_event_community_ratings.sql` adds the private `trix_event_ratings` table, a service-only `security_invoker` aggregate view, and two explicitly granted `security invoker` RPCs for atomic save/update and daily retention. The file was created with Supabase CLI 3.6.0 in an isolated container, then tested against PostgreSQL 17 before applying it to Atlas. The gateway additionally allows only these named rating resources. Subscription data/permissions are separate and unchanged.
+
+The public `/api/events/ratings` route exposes aggregate scores/counts, or a browser's own scores when its signed cookie is valid. Writes validate a real catalogue ID, an already-attended year, self-reported attendance and at least three integer 0–10 criteria. The server derives the local series key and owner hash; callers cannot select an owner or edit event facts. Saving again atomically replaces the same browser/local-series review. Removal requires the matching signed cookie. No name, email or free-text review is collected.
+
+`EVENT_RATINGS_SECRET` is an independent random server-only secret (32+ characters) in Cloudflare. Do not reuse the newsletter gateway credential for signing. The essential first-party cookie is HttpOnly, SameSite=Lax, Secure with a `__Host-` prefix in production, and lasts up to 12 months. A protected request-limit key lasts 24 hours; no raw IP is stored. The limit discourages bulk requests, but is not proof of identity. Clearing cookies or changing browsers can permit another review: these are self-reported community experiences, not verified attendees.
+
+Annual editions with the same normalized name and city/country share ratings. Different cities retain separate experience. A rebrand/name/location change needs an explicit subject-key migration if feedback should follow it. Social-series audience deduplication remains independent. The attended year range is always shown beside community scores so past experience is not presented as a review of a future edition. The daily Worker cron removes reviews outside the current/prior-three-year edition window or last updated more than three years ago.
+
+Criteria weights (sum 100): venue 10, speakers 20, networking 20, exhibitors 10, programme 15, organisation 15, value 10. Missing criteria are skipped, not zeroes. For each review, completeness is answered criterion weight / 100 and recency is `1 / (1 + 0.5 × years ago)`. Their product contributes to effective count `n`. The public community mean weights scores by criterion weight and recency. The index smooths it with five 6/10 prior reviews, then blends it with the original reach index using community share `0.6 × n / (n + 20)`. No reviews means no change to the original numeric index. The same calculation feeds the directory, event pages and category/city/month collections; sorting still puts dated events before undated ones. Raw social follower counts stay private.
+
+Checks:
+
+```bash
+node --experimental-strip-types --test tests/*.test.mjs
+NODE_USE_ENV_PROXY=1 EVENTS_TEST_URL=http://127.0.0.1:8788 node --env-file=/path/to/private-server.env --experimental-strip-types tests/eventRatings.browser.mjs
+```
+
+The browser suite uses the real private Supabase gateway with a unique synthetic subject that is absent from the public catalogue. It checks 360px and desktop controls, signed-cookie ownership, persistence across reloads, zero scores, updates without extra votes, isolation between browsers, index changes and removal. Its `finally` block removes that exact synthetic subject. No real user's rating is changed and no email is sent. `tests/eventRatings.schema.sql` runs only in an isolated test database and rolls back its fixture.

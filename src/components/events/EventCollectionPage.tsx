@@ -9,6 +9,8 @@ import {
   reach,
   compareEventIndex,
 } from "@/lib/events";
+import { useEventRatings } from "./useEventRatings";
+import { withEventRatings } from "@/lib/event-ratings";
 import type { EventCollection, EventSummary } from "@/lib/event-pages";
 export function EventCollectionPage({
   collection,
@@ -22,7 +24,8 @@ export function EventCollectionPage({
   const [today, setToday] = useState(asOf),
     [limit, setLimit] = useState(30);
   useEffect(() => setToday(todayISO()), []);
-  const items = events
+  const summaries = useEventRatings();
+  const items = withEventRatings(events, summaries)
     .filter((e) => !e.start || (e.end || e.start) >= today)
     .sort((a, b) =>
       collection.type === "month"

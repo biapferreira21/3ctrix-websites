@@ -1,4 +1,5 @@
 import { calculateEventIndex, eligibleIndexMetrics } from "./event-index.mjs";
+import { communityIndex, type RatingSummary } from "./event-ratings.ts";
 export type EventMetric = {
   type: "linkedin" | "attendance" | "exhibitors" | "speakers";
   value: number;
@@ -32,6 +33,7 @@ export type DirectoryEvent = {
   linkedin: string;
   followers?: number | null;
   reachIndex?: { score: number; signals: number; version: 2 };
+  rating?: RatingSummary;
   pageName: string;
   socials: Record<string, string>;
   source: string;
@@ -151,13 +153,16 @@ type IndexEvent = {
   reachIndex?: DirectoryEvent["reachIndex"];
   metrics?: EventMetric[];
   sharedSeriesWith?: string;
+  rating?: RatingSummary;
 };
 export function reach(e: IndexEvent) {
-  if (e.reachIndex?.version === 2)
-    return { score: e.reachIndex.score, signals: e.reachIndex.signals };
-  return calculateEventIndex(
-    eligibleIndexMetrics(e.metrics || [], !!e.sharedSeriesWith),
-  );
+  const base =
+    e.reachIndex?.version === 2
+      ? { score: e.reachIndex.score, signals: e.reachIndex.signals }
+      : calculateEventIndex(
+          eligibleIndexMetrics(e.metrics || [], !!e.sharedSeriesWith),
+        );
+  return { ...base, score: communityIndex(base.score, e.rating).score };
 }
 export function compareEventIndex(
   a: IndexEvent & Pick<DirectoryEvent, "name" | "start" | "end">,
