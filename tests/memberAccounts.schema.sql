@@ -1,0 +1,23 @@
+begin;
+insert into auth.users(id,email) values('00000000-0000-4000-8000-000000000001','one@example.invalid'),('00000000-0000-4000-8000-000000000002','two@example.invalid');
+insert into public.trix_member_profiles(id,email,first_name,last_name) values('00000000-0000-4000-8000-000000000001','one@example.invalid','First','One'),('00000000-0000-4000-8000-000000000002','two@example.invalid','Second','Two');
+select public.trix_save_member_rating('test:pt:lisbon','xl-1','00000000-0000-4000-8000-000000000001',repeat('a',64),'{"venue":0,"speakers":10,"networking":8,"learning":9}');
+do $$ begin
+ if not exists(select 1 from public.trix_member_rating_summary where review_count=1 and mean=7.273 and effective_count between .549 and .551) then raise exception 'Eight-criterion/member aggregate failed';end if;
+ perform public.trix_save_member_rating('test:pt:lisbon','xl-1','00000000-0000-4000-8000-000000000001',repeat('a',64),'{"venue":8,"speakers":8,"networking":8,"learning":8}');
+ if (select count(*) from public.trix_event_ratings where subject_key='test:pt:lisbon')<>1 then raise exception 'Account duplicate';end if;
+ if exists(select 1 from public.trix_event_ratings where user_id is not null and attended_year is not null)then raise exception 'Year is still collected';end if;
+ perform public.trix_edit_event_plan('00000000-0000-4000-8000-000000000001','add','xl-1');
+ perform public.trix_edit_event_plan('00000000-0000-4000-8000-000000000001','add','xl-1');
+ perform public.trix_edit_event_plan('00000000-0000-4000-8000-000000000001','publish');
+ perform public.trix_edit_event_plan('00000000-0000-4000-8000-000000000001','add','xl-2');
+ if not exists(select 1 from public.trix_event_plans where cardinality(event_ids)=2 and shared_event_ids=array['xl-1'] and share_token is not null)then raise exception 'Shared snapshot leaked private changes';end if;
+ perform public.trix_edit_event_plan('00000000-0000-4000-8000-000000000001','revoke');
+ if exists(select 1 from public.trix_event_plans where share_token is not null or cardinality(shared_event_ids)<>0)then raise exception 'Revocation failed';end if;
+ if has_table_privilege('anon','public.trix_member_profiles','SELECT') or has_table_privilege('authenticated','public.trix_event_plans','SELECT') or has_table_privilege('authenticated','public.trix_event_ratings','UPDATE')then raise exception 'Private records are exposed';end if;
+ if has_function_privilege('anon','public.trix_save_member_rating(text,text,uuid,text,jsonb)','EXECUTE')then raise exception 'Member RPC is public';end if;
+ if exists(select 1 from pg_proc where proname in ('trix_save_member_rating','trix_edit_event_plan')and prosecdef)then raise exception 'Elevated function';end if;
+ delete from auth.users where id='00000000-0000-4000-8000-000000000001';
+ if exists(select 1 from public.trix_event_ratings where user_id='00000000-0000-4000-8000-000000000001')or exists(select 1 from public.trix_event_plans where user_id='00000000-0000-4000-8000-000000000001')then raise exception 'Member cascade failed';end if;
+end $$;
+rollback;

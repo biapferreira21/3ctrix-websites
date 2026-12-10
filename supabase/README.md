@@ -100,3 +100,26 @@ NODE_USE_ENV_PROXY=1 EVENTS_TEST_URL=http://127.0.0.1:8788 node --env-file=/path
 The browser suite uses the real private Supabase gateway with a unique synthetic subject that is absent from the public catalogue. It checks 360px and desktop controls, signed-cookie ownership, persistence across reloads, zero scores, updates without extra votes, isolation between browsers, index changes and removal. Its `finally` block removes that exact synthetic subject. No real user's rating is changed and no email is sent. `tests/eventRatings.schema.sql` runs only in an isolated test database and rolls back its fixture.
 
 Community-rating release verified on 10 December 2026: Cloudflare Worker `429078bb-c342-4918-be52-158075b4f42d` serves 100% of traffic. Production event pages and aggregate/personal rating reads returned 200; incomplete ratings returned 422 and cross-origin writes returned 403. Reading does not set a browser cookie. Synthetic rating fixtures were removed (0 saved reviews at release); the 2 newsletter subscriptions remain present. No fabricated reviews or test emails were published. The existing routes and daily cron remain active.
+
+## Current account-based release (supersedes anonymous ratings)
+
+`20261210162609_member_accounts_ratings_and_plans.sql` adds private `trix_member_profiles`, account-owned ratings and private `trix_event_plans`. Every rating/plan owner references a profile, whose ID references Supabase Auth. All exposed tables have RLS enabled, browser grants revoked, and service-only invoker RPCs. The Worker derives owners from Supabase Auth’s `/user` verification, never from client `user_id` or metadata. First name/surname/email are private; phone/country are optional. Passwords exist only as Supabase Auth-managed hashes. Legacy anonymous rows/columns are preserved, but excluded from member summaries; new reviews do not collect an attended year.
+
+The private gateway now has a narrow account-action allowlist for registration, verification, password login, refresh, user lookup, profile changes, password recovery/update and logout. Supabase Auth generates one-time links for the existing Resend transport. The GET email landing page only displays a confirmation form; an explicit same-origin POST exchanges the token and sets HttpOnly/SameSite=Lax/Secure cookies in production. Access cookies last up to an hour, refresh cookies up to 30 days. Tokens/passwords are never returned to JavaScript or stored in browser localStorage. No Supabase project-wide credential leaves the Supabase function runtime.
+
+The eighth criterion is `learning` (Takeaways). Weights now sum to 100: venue 10, speakers 15, networking 20, exhibitors 10, programme 15, organisation 10, value 10, learning 10. The member aggregate view uses completeness × `1 / (1 + 0.5 × years since updated_at)` for confidence. Bayesian smoothing and the maximum 60% community blend remain unchanged. The daily task deletes reviews older than three years. One account/local-series review is enforced by a unique database constraint; changing devices does not add another vote. Confirmed email is required, while actual attendance remains self-reported.
+
+Plan updates are atomic through `trix_edit_event_plan`. Its `publish` action copies private IDs into `shared_event_ids` and creates/reuses an unguessable share token; `revoke` clears both token and snapshot. Public share responses project only the selected catalogue facts and never expose profile data or owner IDs. Snapshot reads are not cached so revoked links stop working on the next request. Membership does not imply newsletter consent.
+
+Integration checks use no real recipients:
+
+```bash
+node --experimental-strip-types --test tests/*.test.mjs
+NODE_USE_ENV_PROXY=1 EVENTS_TEST_URL=http://127.0.0.1:8788 node --env-file=/path/to/private-server.env --experimental-strip-types tests/memberAccounts.browser.mjs
+```
+
+The browser suite uses a local HTTP bridge for the real account/rating/plan handlers and mocks only Resend. It verifies native confirmation, real password login/recovery, profile persistence, cross-device ownership, eight criteria without year, 360px/desktop layout, private plans and revocation. Synthetic rating subjects are absent from the real catalogue. It signs test sessions out and writes `/tmp/3ctrix-members-browser-cleanup.sql` containing only exact synthetic-email cleanup predicates; execute that query through the authorised project connection after the run. Never replace the mocked mail transport with real recipients. Account/profile deletion cascades test ratings/plans.
+
+Future analytics: choose PostHog or an alternative separately. Useful events are account_created, email_confirmed, rating_saved, event_saved, plan_shared and plan_share_revoked. No new provider SDK, email export or account-identification analytics is active here.
+
+Supabase advisors completed security/performance/health checks. One provider warning remains: [leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) is disabled because Supabase offers that optional check only on Pro and above. This release enforces a 10-character minimum, rate-limits account operations, requires email confirmation and uses Supabase Auth-managed password hashing. It does not activate a paid plan.

@@ -7,6 +7,8 @@ import {
   EventPracticalDetails,
 } from "./EventPracticalDetails";
 import { EventRatings } from "./EventRatings";
+import { EventShare } from "./EventShare";
+import { SaveEventButton } from "./EventPlans";
 import {
   calendarLink,
   dateLabel,
@@ -27,7 +29,6 @@ export function EventDetailPage({
   event: DirectoryEvent;
   asOf: string;
 }) {
-  const [copied, setCopied] = useState("");
   const [today, setToday] = useState(asOf);
   const [rating, setRating] = useState<RatingSummary | null>(null);
   useEffect(() => setToday(todayISO()), []);
@@ -132,18 +133,13 @@ export function EventDetailPage({
             Official website <ArrowUpRight size={14} aria-hidden />
           </a>
         )}
-        <button
-          type="button"
-          onClick={() => {
-            void navigator.clipboard
-              ?.writeText(location.origin + eventPath(event))
-              .then(() => setCopied("Link copied"))
-              .catch(() => setCopied("Copy the URL from your address bar."));
-          }}
-        >
-          Share event
-        </button>
-        <span role="status">{copied}</span>
+        <SaveEventButton eventId={event.id} />
+        <EventShare
+          url={"https://3ctrix.com" + eventPath(event)}
+          title={event.name}
+          label="Share event"
+          text={"Shall we explore " + event.name + " together?"}
+        />
       </div>
       <EventPracticalDetails event={event} />
       <EventRatings event={event} onSummary={setRating} />
@@ -156,8 +152,8 @@ export function EventDetailPage({
         </p>
         {rating && (
           <p>
-            Community weight: {Math.round(influence * 100)}%. Ratings describe
-            the editions people attended; future editions may differ.
+            Community weight: {Math.round(influence * 100)}%. Ratings reflect
+            past experiences; future editions may differ.
           </p>
         )}
         <p>

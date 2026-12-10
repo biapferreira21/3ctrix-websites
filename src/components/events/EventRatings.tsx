@@ -10,6 +10,7 @@ import {
 } from "@/lib/event-ratings";
 import type { DirectoryEvent } from "@/lib/events";
 import { ratingChanged } from "./useEventRatings";
+import { useEventAccount } from "./EventAccount";
 export function EventRatings({
   event,
   onSummary,
@@ -20,7 +21,6 @@ export function EventRatings({
   const [summary, setSummary] = useState<RatingSummary | null>(null);
   const [mine, setMine] = useState<OwnRating | null>(null);
   const [scores, setScores] = useState<RatingScores>({});
-  const [year, setYear] = useState("");
   const [attended, setAttended] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -29,7 +29,14 @@ export function EventRatings({
   const [message, setMessage] = useState("");
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const account = useEventAccount();
+  const [wantsRate, setWantsRate] = useState(false);
   useEffect(() => {
+    if (account.loading) return;
+    setMine(null);
+    setScores({});
+    setAttended(false);
+    setOpen(false);
     const controller = new AbortController();
     void fetch("/api/events/ratings?event=" + encodeURIComponent(event.id), {
       cache: "no-store",
@@ -42,7 +49,6 @@ export function EventRatings({
         setMine(data.mine);
         if (data.mine) {
           setScores(data.mine.scores);
-          setYear(String(data.mine.year));
           setAttended(true);
         }
         onSummary?.(data.summary);
@@ -55,15 +61,13 @@ export function EventRatings({
         }
       });
     return () => controller.abort();
-  }, [event.id, onSummary, attempt]);
-  const currentYear = new Date().getUTCFullYear();
-  const years = Array.from({ length: 4 }, (_, i) => currentYear - i).filter(
-    (y) =>
-      !(
-        Number(event.start.slice(0, 4)) === y &&
-        event.start > new Date().toISOString().slice(0, 10)
-      ),
-  );
+  }, [event.id, onSummary, attempt, account.user?.id, account.loading]);
+  useEffect(() => {
+    if (wantsRate && account.user?.profileComplete && ready) {
+      setOpen(true);
+      setWantsRate(false);
+    }
+  }, [wantsRate, account.user?.profileComplete, ready]);
   const count = ratingQuestions.filter(
     (q) => typeof scores[q.key] === "number",
   ).length;
@@ -93,7 +97,7 @@ export function EventRatings({
         },
         body: JSON.stringify({
           eventId: event.id,
-          ...(remove ? {} : { scores, year: Number(year), attended }),
+          ...(remove ? {} : { scores, attended }),
         }),
       });
       const data = await response.json();
@@ -104,7 +108,6 @@ export function EventRatings({
       setOpen(false);
       if (remove) {
         setScores({});
-        setYear("");
         setAttended(false);
       }
     } catch (e) {
@@ -128,11 +131,7 @@ export function EventRatings({
                 {summary.mean.toFixed(1)}
                 <small>/10</small>
               </strong>{" "}
-              · {summary.count} {summary.count === 1 ? "rating" : "ratings"} ·{" "}
-              {summary.years[0] === summary.years[1]
-                ? summary.years[0]
-                : summary.years.join("–")}{" "}
-              {summary.years[0] === summary.years[1] ? "edition" : "editions"}
+              · {summary.count} {summary.count === 1 ? "rating" : "ratings"}
             </p>
           ) : (
             <p>
@@ -156,6 +155,11 @@ export function EventRatings({
               setAttempt((a) => a + 1);
               return;
             }
+            if (!account.user || !account.user.profileComplete) {
+              setWantsRate(true);
+              account.openAccount(account.user ? "profile" : "login");
+              return;
+            }
             setOpen(!open);
             setMessage("");
           }}
@@ -166,7 +170,9 @@ export function EventRatings({
               ? "Close"
               : mine
                 ? "Your ratings"
-                : "Rate this event"}
+                : account.user
+                  ? "Rate this event"
+                  : "Sign in to rate"}
           <Sparkles size={16} />
         </button>
       </div>
@@ -190,23 +196,11 @@ export function EventRatings({
             void save();
           }}
         >
-          <div className="ev-rating-edition">
-            <label>
-              Edition attended
-              <select
-                required
-                value={year}
-                onChange={(e) => setYear(e.target.value)}
-              >
-                <option value="">Choose year</option>
-                {years.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <span>{count} of 7 rated</span>
+          <div className="ev-rating-progress">
+            <span>
+              {count} of {ratingQuestions.length} rated
+            </span>
+            <span>0–10</span>
           </div>
           <p className="ev-rating-hint">
             Rate at least 3 areas. Skip anything you did not experience.
@@ -272,14 +266,14 @@ export function EventRatings({
               type="button"
               onClick={() => {
                 setScores((s) => ({ ...s, [question.key]: null }));
-                setActive((a) => Math.min(6, a + 1));
+                setActive((a) => Math.min(ratingQuestions.length - 1, a + 1));
               }}
             >
               Not experienced
             </button>
             <button
               type="button"
-              disabled={active === 6}
+              disabled={active === ratingQuestions.length - 1}
               onClick={() => setActive((a) => a + 1)}
             >
               Next
@@ -293,12 +287,12 @@ export function EventRatings({
               checked={attended}
               onChange={(e) => setAttended(e.target.checked)}
             />
-            I attended this event.
+            I have attended this event.
           </label>
           <div className="ev-rating-save">
             <button
               className="ev-primary"
-              disabled={busy || count < 3 || !attended || !year}
+              disabled={busy || count < 3 || !attended}
             >
               {busy ? "Saving…" : mine ? "Update ratings" : "Save ratings"}
             </button>
@@ -313,7 +307,8 @@ export function EventRatings({
             )}
           </div>
           <p className="ev-rating-hint">
-            No account needed. One saved rating per browser.
+            One saved rating per account. Your name and contact details are
+            private.
           </p>
         </form>
       )}

@@ -1,3 +1,5 @@
+import { EventAccountControls } from "./EventAccount";
+import { EventShare } from "./EventShare";
 import Link from "next/link";
 import { EventsNewsletter } from "./EventsNewsletter";
 import { Logo } from "@/components/ui/Logo";
@@ -11,6 +13,8 @@ export function EventPageShell({ children }: { children: React.ReactNode }) {
         </Link>
         <span>/</span>
         <Link href="/events">Events</Link>
+        <EventAccountControls />
+        <EventShare url="https://3ctrix.com/events" label="Share Atlas" />
         <Link href="/" className="ev-studio-link">
           Back to the studio
         </Link>

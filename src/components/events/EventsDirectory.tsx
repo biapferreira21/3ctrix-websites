@@ -1,4 +1,6 @@
 "use client";
+import { EventAccountControls } from "./EventAccount";
+import { EventShare } from "./EventShare";
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -25,6 +27,7 @@ import {
   MapPin,
   Search,
   Trophy,
+  Users,
   X,
 } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
@@ -509,6 +512,8 @@ export function EventsDirectory({
           Events
         </Link>
         <span className="ev-edition">2026 — 2027</span>
+        <EventAccountControls />
+        <EventShare url="https://3ctrix.com/events" label="Share Atlas" />
         <Link href="/" className="ev-studio-link">
           Back to the studio <ArrowUpRight size={14} />
         </Link>
@@ -559,7 +564,12 @@ export function EventsDirectory({
         </div>
       </aside>
       <main id="content" className="ev-main">
-        <section className="ev-hero">
+        <section className="ev-hero ev-hero-playful">
+          <div className="ev-hero-orbits" aria-hidden>
+            <i />
+            <i />
+            <i />
+          </div>
           <div>
             <div className="ev-eyebrow">
               <span /> THE EVENTS INDEX
@@ -582,23 +592,26 @@ export function EventsDirectory({
               next connection.
             </p>
           </div>
-          <div className="ev-hero-stat">
+          <div className="ev-hero-stat ev-pastel-stat">
             <b>{loading ? "…" : fullNumber(filtered.length)}</b>
             <span>
               {activeFilters ? "matching events" : "upcoming & dates TBA"}
             </span>
             <small className="ev-snapshot">
-              Snapshot{" "}
-              {dateLabel({
-                start: metadataSnapshot.snapshotAt,
-                end: metadataSnapshot.snapshotAt,
-              })}
-              <br />
-              Updated{" "}
-              {dateLabel({
-                start: metadataSnapshot.updatedAt,
-                end: metadataSnapshot.updatedAt,
-              })}
+              <span>
+                Snapshot{" "}
+                {dateLabel({
+                  start: metadataSnapshot.snapshotAt,
+                  end: metadataSnapshot.snapshotAt,
+                })}
+              </span>
+              <span>
+                Updated{" "}
+                {dateLabel({
+                  start: metadataSnapshot.updatedAt,
+                  end: metadataSnapshot.updatedAt,
+                })}
+              </span>
             </small>
             {!loading && (
               <small className="ev-catalogue-total">
@@ -613,6 +626,33 @@ export function EventsDirectory({
             </div>
           </div>
         </section>
+        {view === "ranking" && (
+          <div className="ev-discovery-shortcuts">
+            <button
+              className="lilac"
+              type="button"
+              onClick={() => setView("map")}
+            >
+              <Globe2 size={18} />
+              <span>Explore the map</span>
+              <ArrowUpRight size={14} />
+            </button>
+            <button
+              className="mint"
+              type="button"
+              onClick={() => setView("calendar")}
+            >
+              <CalendarDays size={18} />
+              <span>Make time for it</span>
+              <ArrowUpRight size={14} />
+            </button>
+            <Link className="gold" href="/events/plans">
+              <Users size={18} />
+              <span>Plan with friends</span>
+              <ArrowUpRight size={14} />
+            </Link>
+          </div>
+        )}
         <div className="ev-toolbar">
           <label className="ev-search">
             <Search size={18} aria-hidden />
@@ -904,9 +944,8 @@ export function EventsDirectory({
                   <>
                     <div className="ev-ranking-note">
                       <span>
-                        Every event has an index from 0 to 100. Dated events
-                        come first, then the highest index. 0 means no
-                        comparable data.
+                        Reach + community experience, from 0 to 100. Dated
+                        events come first, then the highest index.
                       </span>
                       <button type="button" onClick={() => setMethod(true)}>
                         <Info size={13} />
@@ -1382,23 +1421,24 @@ export function EventsDirectory({
         <h3>Community experience</h3>
         <p>
           People rate venue, speakers, networking, exhibitors, programme,
-          organisation and value from 0 to 10. At least three areas are
-          required; skipped areas are not zeroes. Annual editions in the same
-          city share feedback, with the attended years shown. Different cities
-          keep separate ratings.
+          organisation, value and learning takeaways from 0 to 10. At least
+          three areas are required; skipped areas are not zeroes. Annual
+          editions in the same city share feedback. Different cities keep
+          separate ratings.
         </p>
         <p>
-          Each review is weighted by its completed criteria and recency: 1 / (1
-          + 0.5 × years ago). The community average is smoothed with five
-          neutral 6/10 reviews. Its index weight is 60% × n / (n + 20), where n
-          is the effective review count. More recent, complete feedback
+          Each review is weighted by its completed criteria and time since it
+          was saved: 1 / (1 + 0.5 × years). The community average is smoothed
+          with five 6/10 prior reviews. Its index weight is 60% × n / (n + 20),
+          where n is the effective review count. More recent, complete feedback
           gradually increases its influence. Without ratings, the original reach
           index applies.
         </p>
         <p>
-          Ratings are self-reported, not verified attendance. A browser can save
-          one review per local event series and change or remove it. Request
-          limits discourage bulk submissions.
+          A confirmed email account is required. Each account can save one
+          review per local event series and change or remove it. Attendance is
+          self-reported. Personal contact details are private. Request limits
+          discourage bulk submissions.
         </p>
         <h3>How to use the directory</h3>
         <p>

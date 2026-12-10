@@ -1,3 +1,4 @@
+import { accountGateway } from "./accounts.mjs";
 // Server-to-server access is limited to subscription/rating tables and named
 // rating RPCs. No CORS,
 // browser sessions, event catalogue, arbitrary URLs, or general database proxy.
@@ -6,6 +7,9 @@ const tables = new Set([
   "trix_subscription_migrations",
   "trix_event_ratings",
   "trix_event_rating_summary",
+  "trix_member_rating_summary",
+  "trix_member_profiles",
+  "trix_event_plans",
 ]);
 const columns = new Set([
   "id",
@@ -45,6 +49,17 @@ const columns = new Set([
   "dimensions",
   "first_year",
   "last_year",
+  "user_id",
+  "first_name",
+  "last_name",
+  "phone",
+  "country",
+  "learning",
+  "event_ids",
+  "share_token",
+  "shared_event_ids",
+  "shared_at",
+  "title",
 ]);
 const noCache = {
   "Cache-Control": "no-store",
@@ -76,6 +91,15 @@ export function createSubscriptionGateway({
         difference |= actual[i] ^ expected[i];
       if (difference) return fail(401);
       const incoming = new URL(request.url);
+      const account = incoming.pathname.match(
+        /\/trix-subscriptions\/auth\/(register|login|refresh|user|logout|verify|recover|profile|password)$/,
+      );
+      if (account)
+        return accountGateway(request, account[1], {
+          projectUrl,
+          projectKey,
+          transport,
+        });
       const match = incoming.pathname.match(
         /\/trix-subscriptions\/(rpc\/)?(trix_[a-z_]+)$/,
       );
@@ -83,9 +107,11 @@ export function createSubscriptionGateway({
       const table = match?.[2];
       if (
         rpc
-          ? !["trix_save_event_rating", "trix_prune_event_ratings"].includes(
-              table,
-            )
+          ? ![
+              "trix_save_member_rating",
+              "trix_prune_member_ratings",
+              "trix_edit_event_plan",
+            ].includes(table)
           : !tables.has(table)
       )
         return fail(404);
@@ -95,7 +121,12 @@ export function createSubscriptionGateway({
       if (table === "trix_subscription_migrations" && method === "DELETE")
         return fail(403);
       if (rpc && (method !== "POST" || incoming.search)) return fail(405);
-      if (table === "trix_event_rating_summary" && method !== "GET")
+      if (
+        ["trix_event_rating_summary", "trix_member_rating_summary"].includes(
+          table,
+        ) &&
+        method !== "GET"
+      )
         return fail(403);
       for (const [field, value] of incoming.searchParams) {
         if (field === "select") {

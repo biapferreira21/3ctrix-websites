@@ -97,23 +97,38 @@ export default function PrivacyPolicyPage() {
           days.
         </p>
       </Section>
-      <Section title="8. Event ratings">
+      <Section title="8. Accounts, ratings and event plans">
         <p>
-          Event ratings are separate from newsletter subscriptions and do not
-          require an email address. When you save a rating, an essential
-          first-party cookie identifies your browser for up to 12 months so you
-          can update or remove your own review. It is not used for advertising
-          or analytics.
+          Rating events and saving a plan require an account with a confirmed
+          email address. First name, surname, email and password are required;
+          phone and country are optional. Supabase Auth manages password hashes,
+          confirmation, recovery and sessions. Passwords are never stored in
+          profile or rating records, included in emails, or made public.
         </p>
         <p>
-          Supabase stores your scores, the edition year, timestamps and a
-          protected browser reference. Only aggregate scores and review counts
-          are public. Raw IP addresses are not stored; a protected request-limit
-          key expires within 24 hours. Reviews are self-reported, not verified
-          attendance. Ratings older than three years, and editions outside the
-          recent four-year window, are removed by the daily retention task.
-          Clearing the cookie prevents browser-based access to your previous
-          review; contact 3C Trix for help.
+          Supabase stores private profiles, account-linked ratings and saved
+          event plans. Only aggregate rating scores and counts are public.
+          Attendance is self-reported. You can update or remove your own ratings
+          across devices. Ratings last updated more than three years ago are
+          removed by the daily retention task. Profiles and plans are retained
+          while your account is active; use the contact details above to request
+          account deletion.
+        </p>
+        <p>
+          Essential first-party HttpOnly cookies keep you signed in: an access
+          cookie lasts up to one hour and a refresh cookie up to 30 days. They
+          are not used for advertising or analytics. Protected request-limit
+          keys expire within 24 hours; our application does not store raw IP
+          addresses in these keys. Supabase Auth processes account security and
+          session information.
+        </p>
+        <p>
+          Plans are private until you choose to share a snapshot. Anyone with
+          the unlisted link can see that snapshot’s selected public event
+          information. Your name, email, phone and profile are not included.
+          Later additions stay private until you update the snapshot. You can
+          revoke the link. Creating an account does not subscribe you to the
+          newsletter.
         </p>
       </Section>
     </LegalLayout>

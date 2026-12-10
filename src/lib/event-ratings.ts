@@ -10,7 +10,7 @@ export const ratingQuestions = [
     key: "speakers",
     label: "Speakers",
     question: "How good were the talks?",
-    weight: 20,
+    weight: 15,
     color: "mint",
   },
   {
@@ -38,7 +38,7 @@ export const ratingQuestions = [
     key: "organisation",
     label: "Organisation",
     question: "How smoothly did everything run?",
-    weight: 15,
+    weight: 10,
     color: "mint",
   },
   {
@@ -48,6 +48,13 @@ export const ratingQuestions = [
     weight: 10,
     color: "gold",
   },
+  {
+    key: "learning",
+    label: "Takeaways",
+    question: "Did you leave with useful ideas and skills?",
+    weight: 10,
+    color: "rose",
+  },
 ] as const;
 export type RatingKey = (typeof ratingQuestions)[number]["key"];
 export type RatingScores = Partial<Record<RatingKey, number | null>>;
@@ -56,9 +63,8 @@ export type RatingSummary = {
   effectiveCount: number;
   mean: number;
   dimensions: Partial<Record<RatingKey, { mean: number; count: number }>>;
-  years: [number, number];
 };
-export type OwnRating = { year: number; scores: RatingScores };
+export type OwnRating = { scores: RatingScores };
 export type RatedEvent = {
   id: string;
   name: string;
