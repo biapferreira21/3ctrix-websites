@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { EventsDirectory } from "@/components/events/EventsDirectory";
-import report from "@/content/events/import-report.json";
+import metadataSnapshot from "@/content/events/catalogue-meta.json";
 import "./events.css";
 
 export const metadata: Metadata = {
@@ -17,5 +17,5 @@ export const metadata: Metadata = {
 };
 
 export default function EventsPage() {
-  return <EventsDirectory total={report.total} measured={report.followers} />;
+  return <EventsDirectory metadataSnapshot={metadataSnapshot} />;
 }

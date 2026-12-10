@@ -40,6 +40,31 @@ export type DirectoryEvent = {
   descriptionSource?: string;
   audienceScope: "event" | "series" | "organizer";
   metrics: EventMetric[];
+  aliases?: string[];
+  aliasIds?: string[];
+  timeZone?: string;
+  timeZoneSource?: string;
+  detailsSources?: { url: string; asOf: string; method?: string }[];
+  details?: {
+    startsAt?: string;
+    endsAt?: string;
+    venueName?: string;
+    venueAddress?: string;
+    ticketURL?: string;
+    ticketTypes?: string[];
+    agendaURL?: string;
+    speakersURL?: string;
+    speakers?: string[];
+    priceFrom?: {
+      amount: number;
+      currency: string;
+      label: string;
+      tax: string;
+      asOf: string;
+      validUntil?: string;
+    };
+    qualification?: string;
+  };
 };
 export const categories = [
   "AI",
@@ -115,9 +140,15 @@ const limits = {
   speakers: 5_000,
 };
 export function reach(e: DirectoryEvent) {
-  const metrics = e.metrics.filter(
+  const eligible = e.metrics.filter(
     (m) => m.scope !== "organizer" && Number.isFinite(m.value) && m.value >= 0,
   );
+  const metrics = Object.keys(weights).flatMap((type) => {
+    const candidates = eligible
+      .filter((m) => m.type === type)
+      .sort((a, b) => (b.asOf || "").localeCompare(a.asOf || ""));
+    return candidates.length ? [candidates[0]] : [];
+  });
   if (!metrics.length) return { score: null, signals: 0 };
   const total = metrics.reduce((n, m) => n + weights[m.type], 0);
   const score = Math.round(
@@ -141,32 +172,88 @@ export type EventFilters = {
   confirmed: boolean;
   format: string;
 };
+export const initialEventFilters: EventFilters = {
+  search: "",
+  category: "",
+  country: "",
+  period: "upcoming",
+  confirmed: false,
+  format: "",
+};
+export function coherentFilters(f: EventFilters): EventFilters {
+  return {
+    ...f,
+    confirmed: ["tba", "provisional", "unverified"].includes(f.period)
+      ? false
+      : f.confirmed,
+  };
+}
+export function dateBucket(e: DirectoryEvent) {
+  return !e.start
+    ? "tba"
+    : e.dateStatus === "confirmed"
+      ? "confirmed"
+      : e.dateStatus === "unverified"
+        ? "unverified"
+        : "provisional";
+}
+export function dateCounts(events: DirectoryEvent[]) {
+  return events.reduce(
+    (n, e) => {
+      n[dateBucket(e)]++;
+      return n;
+    },
+    { confirmed: 0, provisional: 0, unverified: 0, tba: 0 },
+  );
+}
+export function ongoing(e: DirectoryEvent, today = todayISO()) {
+  return !!e.start && e.start < today && (e.end || e.start) >= today;
+}
+export const eventCount = (count: number) =>
+  `${new Intl.NumberFormat("en-GB").format(count)} ${count === 1 ? "event" : "events"}`;
+export const pageFromQuery = (value: string | null) =>
+  value && /^\d+$/.test(value) && Number(value) > 0
+    ? Math.min(100000, Number(value)) - 1
+    : 0;
 export function filterEvents(
   events: DirectoryEvent[],
   f: EventFilters,
   today = todayISO(),
 ) {
+  f = coherentFilters(f);
   const q = normalize(f.search.trim());
   return events.filter(
     (e) =>
       (!q ||
         normalize(
-          [e.name, e.fullName, e.city, e.country, ...e.topics].join(" "),
+          [
+            e.name,
+            e.fullName,
+            e.city,
+            e.country,
+            ...e.topics,
+            ...(e.aliases || []),
+          ].join(" "),
         ).includes(q)) &&
       (!f.category || e.topics.includes(f.category)) &&
       (!f.country || e.countryCode === f.country) &&
       (!f.format || e.format === f.format) &&
-      (!f.confirmed || e.dateStatus === "confirmed") &&
+      (!f.confirmed || dateBucket(e) === "confirmed") &&
       (!f.period ||
         (f.period === "upcoming"
           ? !e.start || (e.end || e.start) >= today
-          : f.period === "tba"
-            ? !e.start
+          : ["tba", "provisional", "unverified"].includes(f.period)
+            ? dateBucket(e) === f.period &&
+              (!e.start || (e.end || e.start) >= today)
             : e.start.slice(0, 7) <= f.period &&
               (e.end || e.start).slice(0, 7) >= f.period)),
   );
 }
-export function sortEvents(events: DirectoryEvent[], by: string) {
+export function sortEvents(
+  events: DirectoryEvent[],
+  by: string,
+  today = todayISO(),
+) {
   const value = (e: DirectoryEvent) =>
     by === "audience"
       ? e.audienceScope === "organizer"
@@ -178,7 +265,9 @@ export function sortEvents(events: DirectoryEvent[], by: string) {
   return [...events].sort(
     (a, b) =>
       (by === "date"
-        ? (a.start || "9999").localeCompare(b.start || "9999")
+        ? (ongoing(a, today) ? today : a.start || "9999").localeCompare(
+            ongoing(b, today) ? today : b.start || "9999",
+          )
         : by === "name"
           ? 0
           : value(b) - value(a)) || a.name.localeCompare(b.name),
@@ -199,17 +288,36 @@ export function calendarLink(e: DirectoryEvent) {
   if (!e.start) return undefined;
   const end = new Date((e.end || e.start) + "T12:00:00Z");
   end.setUTCDate(end.getUTCDate() + 1);
-  const dates =
+  let dates =
     e.start.replaceAll("-", "") +
     "/" +
     end.toISOString().slice(0, 10).replaceAll("-", "");
+  const timed = e.details?.startsAt,
+    timedEnd = e.details?.endsAt;
+  if (timed && timedEnd) {
+    const format = (s: string) =>
+      /(?:[zZ]|[+-]\d\d:?\d\d)$/.test(s)
+        ? new Date(s)
+            .toISOString()
+            .replace(/[-:]/g, "")
+            .replace(/\.\d{3}Z$/, "Z")
+        : s.replace(/[-:]/g, "").slice(0, 15).padEnd(15, "0");
+    dates = format(timed) + "/" + format(timedEnd);
+  }
   return (
     "https://calendar.google.com/calendar/render?" +
     new URLSearchParams({
       action: "TEMPLATE",
       text: e.name,
       dates,
-      location: [e.city, e.country].filter(Boolean).join(", "),
+      ...(timed && timedEnd && e.timeZone ? { ctz: e.timeZone } : {}),
+      location: [
+        e.details?.venueName,
+        e.details?.venueAddress ||
+          [e.city, e.country].filter(Boolean).join(", "),
+      ]
+        .filter(Boolean)
+        .join(", "),
       details:
         e.description +
         "\n" +
@@ -219,4 +327,92 @@ export function calendarLink(e: DirectoryEvent) {
         ". Verify with the organiser.",
     })
   );
+}
+function foldICS(line: string) {
+  let out = "",
+    size = 0;
+  for (const c of line) {
+    const bytes = new TextEncoder().encode(c).length;
+    if (size + bytes > 75) {
+      out += "\r\n ";
+      size = 1;
+    }
+    out += c;
+    size += bytes;
+  }
+  return out;
+}
+export function makeEventICS(
+  e: DirectoryEvent,
+  stamp = new Date().toISOString(),
+) {
+  if (!e.start) return undefined;
+  const escape = (s: string) =>
+    s
+      .replace(/\\/g, "\\\\")
+      .replace(/\r?\n/g, "\\n")
+      .replace(/;/g, "\\;")
+      .replace(/,/g, "\\,");
+  const utc = (s: string) =>
+    new Date(s)
+      .toISOString()
+      .replace(/[-:]/g, "")
+      .replace(/\.\d{3}Z$/, "Z");
+  const timed = e.details?.startsAt;
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//3C Trix//Events//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    "UID:" + escape(e.id) + "@events.3ctrix.com",
+    "DTSTAMP:" + utc(stamp),
+  ];
+  const offset = (s: string) => /(?:[zZ]|[+-]\d\d:?\d\d)$/.test(s);
+  const local = (s: string) =>
+    s.replace(/[-:]/g, "").slice(0, 15).padEnd(15, "0");
+  const dateLine = (key: string, value: string) =>
+    offset(value)
+      ? key + ":" + utc(value)
+      : key + ";TZID=" + e.timeZone + ":" + local(value);
+  if (timed && (offset(timed) || e.timeZone)) {
+    lines.push(dateLine("DTSTART", timed));
+    if (e.details?.endsAt) lines.push(dateLine("DTEND", e.details.endsAt));
+  } else {
+    const end = new Date((e.end || e.start) + "T12:00:00Z");
+    end.setUTCDate(end.getUTCDate() + 1);
+    lines.push(
+      "DTSTART;VALUE=DATE:" + e.start.replaceAll("-", ""),
+      "DTEND;VALUE=DATE:" + end.toISOString().slice(0, 10).replaceAll("-", ""),
+    );
+  }
+  lines.push(
+    "SUMMARY:" + escape(e.name),
+    "LOCATION:" +
+      escape(
+        [
+          e.details?.venueName,
+          e.details?.venueAddress ||
+            [e.city, e.country].filter(Boolean).join(", "),
+        ]
+          .filter(Boolean)
+          .join(", "),
+      ),
+    "DESCRIPTION:" +
+      escape(
+        e.description +
+          "\nDates: " +
+          dateBucket(e) +
+          ". " +
+          (!timed
+            ? "No start time is published; saved as an all-day placeholder. "
+            : "") +
+          "Verify details with the organiser.\n" +
+          e.website,
+      ),
+  );
+  if (safeURL(e.website)) lines.push("URL:" + e.website);
+  lines.push("END:VEVENT", "END:VCALENDAR");
+  return lines.map(foldICS).join("\r\n") + "\r\n";
 }

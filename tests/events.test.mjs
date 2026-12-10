@@ -9,6 +9,14 @@ import {
   reach,
   safeURL,
   sortEvents,
+  dateCounts,
+  dateBucket,
+  ongoing,
+  coherentFilters,
+  initialEventFilters,
+  pageFromQuery,
+  eventCount,
+  makeEventICS,
 } from "../src/lib/events.ts";
 const events = JSON.parse(
   readFileSync(new URL("../public/events/catalogue.json", import.meta.url)),
@@ -27,15 +35,23 @@ const filters = {
   format: "",
 };
 test("all workbook entries and all previous catalogue entries are accounted for without publishing private CRM data", () => {
-  assert.equal(events.length, report.total);
+  const meta = JSON.parse(
+    readFileSync(
+      new URL("../src/content/events/catalogue-meta.json", import.meta.url),
+    ),
+  );
+  assert.equal(events.length, meta.total);
+  assert.equal(meta.sourceRecords, report.total);
+  const provenance = events.flatMap((e) => e.provenance || [e]);
+  assert.equal(provenance.length, report.total);
   assert.equal(new Set(events.map((e) => e.id)).size, events.length);
-  assert.equal(events.filter((e) => e.origin === "workbook").length, 2576);
+  assert.equal(provenance.filter((e) => e.origin === "workbook").length, 2576);
   assert.equal(
-    events.filter((e) => e.origin === "unverified-sheet").length,
+    provenance.filter((e) => e.origin === "unverified-sheet").length,
     137,
   );
   assert.equal(report.previousMatched + report.previousAdded, 447);
-  assert.equal(events.filter((e) => e.followers !== null).length, 1390);
+  assert.equal(events.filter((e) => e.followers !== null).length, 1389);
   for (const e of events) {
     assert.ok(e.name);
     assert.ok(e.description);
@@ -145,4 +161,154 @@ test("calendar includes multi-day and cross-month events, leap days and exclusiv
   assert.equal(calendarLink({ ...e, start: "" }), undefined);
   assert.equal(safeURL("javascript:alert(1)"), undefined);
   assert.equal(safeURL("https://user:pass@example.com"), undefined);
+});
+
+test("date coverage is exhaustive and disjoint, including undated unverified entries", () => {
+  const upcoming = filterEvents(events, initialEventFilters, "2026-12-10"),
+    counts = dateCounts(upcoming);
+  assert.equal(
+    Object.values(counts).reduce((a, b) => a + b),
+    upcoming.length,
+  );
+  for (const state of ["tba", "provisional", "unverified"])
+    assert.equal(
+      filterEvents(
+        events,
+        { ...initialEventFilters, period: state },
+        "2026-12-10",
+      ).length,
+      counts[state],
+    );
+  assert.equal(
+    filterEvents(
+      events,
+      { ...initialEventFilters, confirmed: true },
+      "2026-12-10",
+    ).length,
+    counts.confirmed,
+  );
+  assert.equal(
+    coherentFilters({ ...initialEventFilters, confirmed: true, period: "tba" })
+      .confirmed,
+    false,
+  );
+  assert.ok(
+    upcoming.every((e) => !e.start || (e.end || e.start) >= "2026-12-10"),
+  );
+  assert.equal(eventCount(1), "1 event");
+  assert.equal(eventCount(2), "2 events");
+});
+test("upcoming date sort keeps ongoing conferences but excludes ended single-day events", () => {
+  const e = { ...events[0], start: "2026-12-07", end: "2026-12-07" },
+    running = { ...e, id: "running", end: "2026-12-11" };
+  const result = filterEvents([e, running], initialEventFilters, "2026-12-10");
+  assert.deepEqual(
+    result.map((e) => e.id),
+    ["running"],
+  );
+  assert.equal(ongoing(running, "2026-12-10"), true);
+  assert.equal(
+    sortEvents(
+      [{ ...e, id: "future", start: "2026-12-11", end: "2026-12-11" }, running],
+      "date",
+      "2026-12-10",
+    )[0].id,
+    "running",
+  );
+});
+test("canonical places, aliases and reviewed rebrands retain every source and working discovery", () => {
+  assert.ok(
+    events.every(
+      (e) => e.countryCode !== "CS" && !/Serbia and Montenegro/.test(e.country),
+    ),
+  );
+  assert.ok(!events.some((e) => /Converence/.test(e.name)));
+  const signal = events.find((e) => e.id === "xl-1656");
+  assert.ok(signal.aliasIds.includes("xl-1652"));
+  assert.equal(signal.provenance.length, 2);
+  assert.equal(signal.dateStatus, "provisional");
+  assert.equal(
+    filterEvents(events, {
+      ...initialEventFilters,
+      search: "Paris Blockchain Week",
+    }).filter((e) => e.start === "2027-07-06").length,
+    1,
+  );
+  assert.equal(
+    filterEvents(
+      events,
+      { ...initialEventFilters, search: "Web Summit" },
+      "2026-12-10",
+    ).length,
+    8,
+  );
+  assert.equal(
+    filterEvents(
+      events,
+      { ...initialEventFilters, category: "AI", country: "PT" },
+      "2026-12-10",
+    ).length,
+    14,
+  );
+  for (const city of ["Amsterdam", "Munich", "New York City", "Cape Town"])
+    assert.ok(
+      events.some((e) => e.city === city),
+      city,
+    );
+  assert.equal(pageFromQuery("2"), 1);
+  for (const invalid of ["-2", "NaN", "0", null])
+    assert.equal(pageFromQuery(invalid), 0);
+});
+test("reach counts each kind of signal once after duplicate records are merged", () => {
+  const e = {
+    ...events[0],
+    metrics: [
+      { type: "linkedin", value: 100, scope: "event", asOf: "2025" },
+      { type: "linkedin", value: 200, scope: "series", asOf: "2026" },
+    ],
+  };
+  assert.equal(reach(e).signals, 1);
+  assert.ok(events.every((e) => reach(e).signals <= 4));
+});
+test("ICS works without Google sign-in, escapes Unicode and folds lines by UTF-8 bytes", () => {
+  const e = {
+    ...events[0],
+    id: "test",
+    name: "Conference, science; maths",
+    description: "é".repeat(100) + "\nA new line",
+    start: "2027-01-30",
+    end: "2027-02-02",
+    details: undefined,
+  };
+  const text = makeEventICS(e, "2026-12-10T12:00:00Z");
+  assert.ok(text.includes("DTSTART;VALUE=DATE:20270130"));
+  assert.ok(text.includes("DTEND;VALUE=DATE:20270203"));
+  assert.ok(text.includes("SUMMARY:Conference\\, science\\; maths"));
+  assert.ok(text.split("\r\n").every((line) => Buffer.byteLength(line) <= 75));
+  assert.ok(text.includes("UID:test@events.3ctrix.com"));
+  assert.equal(makeEventICS({ ...e, start: "" }), undefined);
+  const timed = {
+    ...e,
+    timeZone: "Europe/Lisbon",
+    details: {
+      startsAt: "2027-01-30T09:30+0000",
+      endsAt: "2027-01-30T17:00:00+00:00",
+    },
+  };
+  assert.ok(makeEventICS(timed).includes("DTSTART:20270130T093000Z"));
+  const local = { ...timed, details: { startsAt: "2027-01-30T09:30" } };
+  assert.ok(
+    makeEventICS(local).includes("DTSTART;TZID=Europe/Lisbon:20270130T093000"),
+  );
+  assert.equal(
+    new URL(calendarLink(timed)).searchParams.get("dates"),
+    "20270130T093000Z/20270130T170000Z",
+  );
+});
+
+test("all published event times produce valid calendar links and ICS files", () => {
+  for (const event of events) {
+    assert.doesNotThrow(() => calendarLink(event), event.id);
+    assert.doesNotThrow(() => makeEventICS(event), event.id);
+  }
 });

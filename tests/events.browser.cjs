@@ -132,7 +132,7 @@ let browser;
   await page.getByRole("button", { name: "Close day", exact: true }).click();
   await page.screenshot({ path: path.join(out, "calendar.png") });
   console.log("calendar passed");
-  await page.getByRole("button", { name: "World map", exact: true }).click();
+  await page.getByRole("button", { name: "Map", exact: true }).click();
   await page.locator(".ev-globe canvas").waitFor();
   await page.locator(".ev-globe-loading").waitFor({ state: "hidden" });
   const select = page.getByRole("combobox", { name: "Map location" });
@@ -286,7 +286,7 @@ let browser;
   await fp.keyboard.press("Escape");
   await fp.screenshot({ path: path.join(out, "webgl-fallback.png") });
   const network = await context.newPage();
-  await network.route("**/events/catalogue.json", (r) => r.abort());
+  await network.route("**/events/catalogue.json*", (r) => r.abort());
   await network.goto(base + "/events");
   await network.getByRole("alert").waitFor();
   assert.ok(
@@ -294,7 +294,7 @@ let browser;
       .getByRole("button", { name: "Try again", exact: true })
       .isVisible(),
   );
-  await network.unroute("**/events/catalogue.json");
+  await network.unroute("**/events/catalogue.json*");
   await network.getByRole("button", { name: "Try again", exact: true }).click();
   await network.locator(".ev-row").first().waitFor();
   await browser.close();
