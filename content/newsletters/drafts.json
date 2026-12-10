@@ -1,0 +1,51 @@
+[
+  {
+    "id": "01-discover-your-next-event",
+    "subject": "Your next event starts with a good shortlist",
+    "preheader": "Meet the 3C Trix events directory: explore by place, date or subject.",
+    "heading": "Find the room you want to be in.",
+    "intro": "A conference, a hackathon, a new community. The right event starts with knowing what is out there. We built 3C Trix Events to make that first step easier.",
+    "paragraphs": [
+      "Start with a subject: AI, crypto, technology, fintech, automation, robotics or software. Then narrow your search by country and dates.",
+      "Use the map to explore a place, or the calendar to see what fits your schedule. Open an event for its recorded dates, practical details and official website.",
+      "Still waiting for an event to announce its dates? Request a date alert on its page. We will email you once when confirmed dates are added to the directory."
+    ],
+    "eventIds": [],
+    "cta": "Explore the events directory",
+    "ctaPath": "/events",
+    "closing": "Good events. Better connections. See you there.",
+    "suggestedUse": "First editorial issue for confirmed newsletter subscribers. No automatic welcome send is enabled."
+  },
+  {
+    "id": "02-start-planning-2027",
+    "subject": "Three dates for your 2027 event shortlist",
+    "preheader": "Lisbon, Barcelona and Cannes: a starting point for your 2027 plans.",
+    "heading": "Give your 2027 plans a starting point.",
+    "intro": "Want a reason to get your calendar out? Here are three events from our directory, with dates recorded as confirmed. Open each one to explore the details and check the organiser's latest information.",
+    "paragraphs": [
+      "Save the dates that interest you, compare travel plans and build your own shortlist. The directory includes calendar links and downloadable .ics files."
+    ],
+    "eventIds": ["xl-446", "xl-467", "xl-895"],
+    "cta": "Browse the 2027 calendar",
+    "ctaPath": "/events?view=calendar",
+    "closing": "Dates and booking conditions can change. Check the official event website before making plans.",
+    "validUntil": "2027-02-01",
+    "suggestedUse": "Send after the introduction, following a fresh check of the three official event websites."
+  },
+  {
+    "id": "03-crypto-and-fintech-2027",
+    "subject": "Crypto and fintech: two 2027 events to explore",
+    "preheader": "EthCC in Cannes and Money20/20 Europe in Amsterdam.",
+    "heading": "Two cities. Two dates worth exploring.",
+    "intro": "If crypto and financial technology are on your reading list, these two events could belong on your planning list too. Both have confirmed dates recorded in the 3C Trix directory.",
+    "paragraphs": [
+      "Open the event pages to see the practical information we have recorded, follow the official links and add the dates to your calendar. Use the category filters to keep exploring related events."
+    ],
+    "eventIds": ["xl-895", "xl-1463"],
+    "cta": "Explore fintech events",
+    "ctaPath": "/events/fintech",
+    "closing": "A shortlist is a starting point. Always confirm the current programme, ticket availability and travel conditions with the organiser.",
+    "validUntil": "2027-03-01",
+    "suggestedUse": "A thematic follow-up for newsletter subscribers. Recheck official dates and links before sending."
+  }
+]

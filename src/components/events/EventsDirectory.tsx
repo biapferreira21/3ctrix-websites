@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { EventContribute, EventsNewsletter } from "./EventContribute";
+import { EventsNewsletter } from "./EventsNewsletter";
 import { WeeklyAgenda } from "./WeeklyAgenda";
 import { trackEventAction } from "@/lib/events-tracking";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -29,7 +29,6 @@ import {
   CalendarDownload,
   EventPracticalDetails,
 } from "./EventPracticalDetails";
-import { EventCorrection } from "./EventCorrection";
 import {
   calendarLink,
   categories,
@@ -183,7 +182,6 @@ export function EventsDirectory({
     [page, setPage] = useState(0),
     [advanced, setAdvanced] = useState(false);
   const [selected, setSelected] = useState<string | null>(null),
-    [correction, setCorrection] = useState<string | null>(null),
     [today, setToday] = useState(todayISO()),
     [method, setMethod] = useState(false),
     [month, setMonth] = useState(todayISO().slice(0, 7)),
@@ -284,13 +282,13 @@ export function EventsDirectory({
     if (/^\d{4}-\d{2}$/.test(filters.period)) setMonth(filters.period);
   }, [filters.period]);
   useEffect(() => {
-    if (!event && !method && !day && !correction) return;
+    if (!event && !method && !day) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previous;
     };
-  }, [event, method, day, correction]);
+  }, [event, method, day]);
   useEffect(() => {
     const d = dayDialog.current;
     if (day && !d?.open) d?.showModal();
@@ -1237,7 +1235,6 @@ export function EventsDirectory({
         )}
         <EventsNewsletter />
         <footer className="ev-footer">
-          <EventContribute />
           <span>3C Trix / Curiosity, connected.</span>
           <button type="button" onClick={() => setMethod(true)}>
             Sources & methodology
@@ -1249,9 +1246,6 @@ export function EventsDirectory({
               end: metadataSnapshot.updatedAt,
             })}
           </span>
-          <button type="button" onClick={() => setCorrection("all")}>
-            Suggest a correction <ArrowUpRight size={12} />
-          </button>
         </footer>
         <noscript>
           <p>
@@ -1330,11 +1324,7 @@ export function EventsDirectory({
                 <Category key={t} name={t} />
               ))}
             </div>
-            <EventPracticalDetails
-              key={event.id}
-              event={event}
-              onCorrect={() => setCorrection(event.id)}
-            />
+            <EventPracticalDetails key={event.id} event={event} />
             <section className="ev-evidence">
               <div>
                 <h3>Relevance, with context.</h3>
@@ -1492,12 +1482,6 @@ export function EventsDirectory({
           </>
         )}
       </dialog>
-      <EventCorrection
-        open={!!correction}
-        onClose={() => setCorrection(null)}
-        event={data.find((e) => e.id === correction)}
-        events={data}
-      />
       <dialog
         ref={methodDialog}
         className="ev-dialog ev-method"
@@ -1569,8 +1553,7 @@ export function EventsDirectory({
         <p>
           Check dates with the organiser before booking travel. Every event page
           includes its latest recorded update and links to available official
-          information. You can suggest a correction or submit an event to help
-          keep the directory useful.
+          information. The directory is curated and maintained by 3C Trix.
         </p>
         <button
           type="button"

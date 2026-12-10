@@ -45,13 +45,7 @@ export function CalendarDownload({ event }: { event: DirectoryEvent }) {
     </button>
   );
 }
-export function EventPracticalDetails({
-  event,
-  onCorrect,
-}: {
-  event: DirectoryEvent;
-  onCorrect: () => void;
-}) {
+export function EventPracticalDetails({ event }: { event: DirectoryEvent }) {
   const d = event.details,
     price = d?.priceFrom;
   let time = "Not published";
@@ -150,13 +144,6 @@ export function EventPracticalDetails({
           </span>
         ))}
       </p>
-      <button
-        type="button"
-        className="ev-inline-correction"
-        onClick={onCorrect}
-      >
-        Suggest a correction for this event <ArrowUpRight size={12} />
-      </button>
       {!event.start && <DateAlert event={event} />}
     </section>
   );
@@ -174,6 +161,8 @@ function DateAlert({ event }: { event: DirectoryEvent }) {
       </button>
       {open && (
         <form
+          method="post"
+          action="/api/events/alerts"
           onSubmit={async (e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
@@ -182,7 +171,10 @@ function DateAlert({ event }: { event: DirectoryEvent }) {
             try {
               const r = await fetch("/api/events/alerts", {
                   method: "POST",
-                  headers: { "Content-Type": "application/json" },
+                  headers: {
+                    "Content-Type": "application/json",
+                    Accept: "application/json",
+                  },
                   body: JSON.stringify({
                     eventId: event.id,
                     email: f.get("email"),
@@ -202,6 +194,7 @@ function DateAlert({ event }: { event: DirectoryEvent }) {
             }
           }}
         >
+          <input type="hidden" name="eventId" value={event.id} />
           <p>
             One email when this directory records confirmed dates for{" "}
             {event.name}. Confirm your address by email; unsubscribe anytime.
