@@ -1,6 +1,6 @@
 # Private event subscriptions on Supabase
 
-Dedicated project: **3ctrix atlas** (`jvvixaznbjjssghghicw`), organisation **Beatriz Ferreira** (`sclgirgpywyrtgqdmfpf`), Frankfurt (`eu-central-1`). Created on 10 December 2026 on the Free plan. It is separate from the AlphaVote project. Cutover status is recorded below after verification.
+Dedicated project: **3ctrix atlas** (`jvvixaznbjjssghghicw`), organisation **Beatriz Ferreira** (`sclgirgpywyrtgqdmfpf`), Frankfurt (`eu-central-1`). Created on 10 December 2026 on the Free plan. It is separate from the AlphaVote project. Production cutover completed and verified on 10 December 2026.
 
 ## Model and permissions
 
@@ -64,3 +64,16 @@ SUBSCRIPTIONS_BROWSER_SUPABASE=1 NODE_USE_ENV_PROXY=1 node --env-file=/path/to/p
 ```
 
 It checks confirmation, cancellation and database state, then removes any remaining test subscription. Never run this with a real recipient or replace the mocked Resend transport.
+
+## Verified production cutover — 10 December 2026
+
+- Supabase project status: `ACTIVE_HEALTHY`, Free plan, Frankfurt. No paid plan was activated.
+- Cloudflare Worker: `03d445b9-e73a-4936-bd86-6a5d7446c82d`, deployed at 100%, with both `3ctrix.com` routes and the existing daily cron retained. Server storage mode is `supabase`.
+- Writes were paused using the deployed maintenance mode. The frozen inventories matched before import; the final snapshot was read after more than 60 seconds of stability.
+- Migrated **2 newsletter records**, **1 active and 1 pending**, preserving IDs, confirmation hashes, original unsubscribe tokens and exact KV expiry dates. Historical confirmation times were not invented. The migration ledger is marked complete.
+- Removed only the **8 verified legacy subscription keys**. A fresh KV inventory found **0 subscription records**. Rate limits and anonymous metrics were retained.
+- 61 unit tests passed; the guarded cleanup regression also passed after its addition. Lint passed with one existing unrelated CV hook warning. Next/OpenNext production build and TypeScript completed successfully.
+- The 360px native form flow passed without JavaScript using the actual Supabase gateway and mocked email delivery. A separate production check on `3ctrix.com` confirmed that GET does not activate a subscription, POST confirmation persists to Supabase, and POST unsubscribe deletes it. Synthetic `example.invalid` test records were removed. No real emails were sent.
+- Security, performance and health checks completed with no warning or critical issues. Policy-free private RLS tables produce intentional informational notices; newly created indexes may initially be reported unused.
+
+This change does not activate billing or cancel any other organisation's existing subscription. Newsletter campaign drafts remain prepared for owner review and are not scheduled or sent.
