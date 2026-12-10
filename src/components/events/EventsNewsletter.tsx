@@ -1,35 +1,20 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { EventCorrection } from "./EventCorrection";
-export function EventContribute() {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button type="button" onClick={() => setOpen(true)}>
-        Submit an event
-      </button>
-      <EventCorrection
-        open={open}
-        onClose={() => setOpen(false)}
-        events={[]}
-        mode="submit"
-      />
-    </>
-  );
-}
 export function EventsNewsletter() {
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [error, setError] = useState(false);
   return (
-    <section className="ev-newsletter">
+    <section className="ev-newsletter" id="newsletter">
       <h2>Good events. In your inbox.</h2>
       <p>
         Occasional event updates from 3C Trix. Confirm by email and unsubscribe
         anytime.
       </p>
       <form
+        method="post"
+        action="/api/events/newsletter"
         onSubmit={async (e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
@@ -38,7 +23,10 @@ export function EventsNewsletter() {
           try {
             const r = await fetch("/api/events/newsletter", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                  "Content-Type": "application/json",
+                  Accept: "application/json",
+                },
                 body: JSON.stringify({
                   email: f.get("email"),
                   consent: f.get("consent") === "on",

@@ -5,7 +5,6 @@ import {
   CalendarDownload,
   EventPracticalDetails,
 } from "./EventPracticalDetails";
-import { EventCorrection } from "./EventCorrection";
 import {
   calendarLink,
   dateLabel,
@@ -26,8 +25,7 @@ export function EventDetailPage({
   event: DirectoryEvent;
   asOf: string;
 }) {
-  const [correction, setCorrection] = useState(false),
-    [copied, setCopied] = useState(""),
+  const [copied, setCopied] = useState(""),
     [today, setToday] = useState(asOf);
   useEffect(() => setToday(todayISO()), []);
   const r = reach(event),
@@ -95,10 +93,7 @@ export function EventDetailPage({
         {event.start && <CalendarDownload event={event} />}
       </div>
       <p className="ev-description">{event.description}</p>
-      <EventPracticalDetails
-        event={event}
-        onCorrect={() => setCorrection(true)}
-      />
+      <EventPracticalDetails event={event} />
       <section className="ev-evidence">
         <h2>Audience signals</h2>
         <p>
@@ -174,24 +169,11 @@ export function EventDetailPage({
         </button>
         <span role="status">{copied}</span>
       </div>
-      <aside className="ev-organiser">
-        <h2>Are you the organiser?</h2>
-        <button type="button" onClick={() => setCorrection(true)}>
-          Update your event
-        </button>
-        <Link href="/#business-areas">Explore studio services</Link>
-      </aside>
       <p className="ev-calendar-help">
         Download .ics to use a calendar app without a Google account. Times are
         only included when published; otherwise the file uses an all-day
         placeholder.
       </p>
-      <EventCorrection
-        open={correction}
-        onClose={() => setCorrection(false)}
-        event={event}
-        events={[event]}
-      />
     </article>
   );
 }

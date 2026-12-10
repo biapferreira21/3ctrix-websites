@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { EventContribute, EventsNewsletter } from "./EventContribute";
+import { EventsNewsletter } from "./EventsNewsletter";
 import { Logo } from "@/components/ui/Logo";
 export function EventPageShell({ children }: { children: React.ReactNode }) {
   return (
@@ -21,7 +21,6 @@ export function EventPageShell({ children }: { children: React.ReactNode }) {
       </main>
       <footer className="ev-footer">
         <Link href="/events">Explore all events</Link>
-        <EventContribute />
         <Link href="/#business-areas">Studio services</Link>
         <Link href="/politica-de-privacidade">Privacy policy</Link>
       </footer>

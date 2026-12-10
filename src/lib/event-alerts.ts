@@ -50,15 +50,17 @@ const escape = (s: string) =>
         c
       ]!,
   );
-function html(title: string, body: string, status = 200) {
+export function subscriptionPage(title: string, body: string, status = 200) {
   return new Response(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escape(title)} | 3C Trix</title><style>body{font:16px/1.7 system-ui;max-width:620px;margin:12vh auto;padding:24px;color:#123626;background:#f7f6f0}button,a{color:inherit}button{background:#1e543a;color:white;border:0;border-radius:6px;padding:12px 20px;cursor:pointer}h1{line-height:1.2}</style><h1>${escape(title)}</h1>${body}<p><a href="/events">Back to events</a></p></html>`,
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="color-scheme" content="light"><title>${escape(title)} | 3C Trix</title><style>html{background:#f7f6f0;color-scheme:light}body{font:16px/1.7 system-ui;max-width:620px;margin:8vh auto;padding:24px;color:#123626;background:#f7f6f0}header{font-weight:700;border-bottom:1px solid #d5dacd;padding-bottom:18px;margin-bottom:32px}button,a{color:inherit}button{font:inherit;background:#1e543a;color:white;border:0;border-radius:6px;padding:12px 20px;cursor:pointer}h1{font-size:clamp(26px,6vw,36px);line-height:1.2}p{overflow-wrap:anywhere}footer{margin-top:32px}</style></head><body><header>3C Trix / Events</header><main><h1>${escape(title)}</h1>${body}</main><footer><a href="/events#newsletter">Back to events</a></footer></body></html>`,
     {
       status,
       headers: {
         "Content-Type": "text/html;charset=utf-8",
         "Cache-Control": "no-store",
-        "Referrer-Policy": "no-referrer",
+        // Native same-origin form POSTs need their Origin header. no-referrer
+        // turns it into "null" in Chromium and breaks the confirmation check.
+        "Referrer-Policy": "same-origin",
         "Content-Security-Policy":
           "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
       },
@@ -107,6 +109,41 @@ async function send(
 export async function alertRequest(
   request: Request,
   env: AlertEnv,
+  newsletter = false,
+): Promise<Response> {
+  const response = await handleAlertRequest(request, env, newsletter);
+  return subscriptionResponse(request, response);
+}
+export async function subscriptionResponse(
+  request: Request,
+  response: Response,
+) {
+  const navigation =
+    request.method === "GET" ||
+    request.headers.get("Accept")?.includes("text/html") ||
+    request.headers
+      .get("Content-Type")
+      ?.includes("application/x-www-form-urlencoded");
+  if (
+    !navigation ||
+    !response.headers.get("Content-Type")?.includes("application/json")
+  )
+    return response;
+  const data = (await response.json()) as {
+    ok?: boolean;
+    message?: string;
+    error?: string;
+  };
+  return subscriptionPage(
+    data.ok ? "Check your inbox" : "Subscription unavailable",
+    `<p>${escape(data.message || data.error || "Please return to events and request a new subscription link.")}</p>`,
+    response.status,
+  );
+}
+async function handleAlertRequest(
+  request: Request,
+  env: AlertEnv,
+  newsletter: boolean,
 ): Promise<Response> {
   const store = env.EVENTS_STORE;
   if (!store || !env.RESEND_API_KEY || !env.ASSETS)
@@ -118,14 +155,39 @@ export async function alertRequest(
       },
       503,
     );
-  const url = new URL(request.url),
-    action = url.searchParams.get("action");
+  const url = new URL(request.url);
+  let data: Record<string, unknown> = {};
+  if (request.method === "POST") {
+    const text = await request.text();
+    if (text.length > 4000)
+      return json({ ok: false, error: "Request is too large." }, 413);
+    try {
+      const nativeForm = request.headers
+        .get("Content-Type")
+        ?.includes("application/x-www-form-urlencoded");
+      data = nativeForm
+        ? Object.fromEntries(new URLSearchParams(text))
+        : JSON.parse(text);
+      if (!data || typeof data !== "object" || Array.isArray(data))
+        throw Error("invalid-payload");
+      if (nativeForm) data.consent = data.consent === "on";
+    } catch {
+      return json(
+        {
+          ok: false,
+          error:
+            "Invalid request. Please return to the events page and try again.",
+        },
+        400,
+      );
+    }
+  }
+  const action = url.searchParams.get("action") || data.action;
   if (action === "confirm" || action === "unsubscribe") {
     let token = url.searchParams.get("token") || "";
-    if (request.method === "POST")
-      token = String((await request.formData()).get("token") || "");
+    if (request.method === "POST") token = String(data.token || token);
     if (!/^[a-z0-9-]{60,100}$/i.test(token))
-      return html(
+      return subscriptionPage(
         "Link unavailable",
         "<p>This link is invalid or has expired.</p>",
         400,
@@ -136,25 +198,37 @@ export async function alertRequest(
       ident = await store.get(key),
       raw = ident && (await store.get("alert:" + ident));
     if (!raw)
-      return html(
+      return subscriptionPage(
         "Link unavailable",
         "<p>This alert may already have been confirmed or removed.</p>",
         410,
       );
     const record = JSON.parse(raw) as Subscription;
+    if (action === "confirm" && record.status !== "pending")
+      return subscriptionPage(
+        "Your subscription is already confirmed",
+        "<p>You are subscribed. There is nothing else to do.</p>",
+      );
     if (request.method === "GET")
-      return html(
+      return subscriptionPage(
         action === "confirm"
           ? record.eventId === "__newsletter"
             ? "Confirm your newsletter subscription"
             : "Confirm your date alert"
           : "Unsubscribe from this alert",
-        `<p>${escape(record.name)}</p><p>${action === "confirm" ? (record.eventId === "__newsletter" ? "Confirm your subscription to occasional 3C Trix event updates." : "We will email you once when confirmed dates are added to the 3C Trix directory.") : "This removes your email address from this event alert."}</p><form method="post"><input type="hidden" name="token" value="${escape(token)}"><button>${action === "confirm" ? (record.eventId === "__newsletter" ? "Confirm subscription" : "Confirm email alert") : "Unsubscribe"}</button></form>`,
+        `<p>${escape(record.name)}</p><p>${action === "confirm" ? (record.eventId === "__newsletter" ? "Confirm your subscription to occasional 3C Trix event updates." : "We will email you once when confirmed dates are added to the 3C Trix directory.") : "This removes your email address from this subscription."}</p><form method="post" action="/api/events/alerts?action=${action}"><input type="hidden" name="action" value="${action}"><input type="hidden" name="token" value="${escape(token)}"><button type="submit">${action === "confirm" ? (record.eventId === "__newsletter" ? "Confirm subscription" : "Confirm email alert") : "Unsubscribe"}</button></form>`,
       );
     if (request.method !== "POST") return json({ ok: false }, 405);
     const suppliedOrigin = request.headers.get("Origin");
     if (suppliedOrigin && suppliedOrigin !== url.origin)
-      return json({ ok: false }, 403);
+      return json(
+        {
+          ok: false,
+          error:
+            "Please reopen the link in your email and confirm on the 3C Trix page.",
+        },
+        403,
+      );
     if (action === "confirm") {
       record.status = "active";
       await store.put(
@@ -166,8 +240,7 @@ export async function alertRequest(
       await store.put("alert:" + record.id, JSON.stringify(record), {
         expirationTtl: ttl,
       });
-      await store.delete(key);
-      return html(
+      return subscriptionPage(
         record.eventId === "__newsletter"
           ? "Your newsletter subscription is active"
           : "Your date alert is active",
@@ -181,26 +254,25 @@ export async function alertRequest(
         store.delete(k),
       ),
     );
-    return html(
+    return subscriptionPage(
       "You have unsubscribed",
       "<p>Your subscription and email address have been removed from this event alert.</p>",
     );
   }
-  if (request.method !== "POST") return json({ ok: false }, 405);
+  if (request.method !== "POST")
+    return json(
+      {
+        ok: false,
+        error:
+          "This link is incomplete. Return to events to subscribe or request a new confirmation email.",
+      },
+      405,
+    );
   if (request.headers.get("Origin") !== url.origin)
     return json(
       { ok: false, error: "Please submit this form from the events page." },
       403,
     );
-  const text = await request.text();
-  if (text.length > 4000)
-    return json({ ok: false, error: "Request is too large." }, 413);
-  let data;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    return json({ ok: false, error: "Invalid request." }, 400);
-  }
   if (data._gotcha)
     return json({
       ok: true,
@@ -208,7 +280,11 @@ export async function alertRequest(
     });
   const email =
       typeof data.email === "string" ? data.email.trim().toLowerCase() : "",
-    eventId = typeof data.eventId === "string" ? data.eventId : "";
+    eventId = newsletter
+      ? "__newsletter"
+      : typeof data.eventId === "string"
+        ? data.eventId
+        : "";
   if (
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
     email.length > 254 ||

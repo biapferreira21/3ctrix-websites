@@ -30,6 +30,17 @@ fs.mkdirSync(out, { recursive: true });
       ).json(),
       ethcc = data.find((e) => e.id === "xl-895"),
       web = data.find((e) => e.id === "xl-2107");
+    await page.request.put(base + "/events/catalogue.json", {
+      data: { readOnlyProbe: true },
+    });
+    const afterWriteAttempt = await (
+      await page.request.get(base + "/events/catalogue.json")
+    ).json();
+    assert.deepEqual(
+      afterWriteAttempt,
+      data,
+      "public catalogue cannot be changed by a write request",
+    );
     // The individual page must contain its content and SEO metadata before JavaScript.
     const response = await page.request.get(base + "/events/" + web.slug),
       html = await response.text();
@@ -103,36 +114,20 @@ fs.mkdirSync(out, { recursive: true });
         .readFileSync(await download.path(), "utf8")
         .includes("BEGIN:VCALENDAR"),
     );
-    let correction;
-    await page.route("**/api/contact", (r) => {
-      correction = r.request().postDataJSON();
-      return r.fulfill({ json: { ok: true } });
-    });
-    await page
-      .getByRole("button", { name: "Suggest a correction for this event" })
-      .click();
-    const form = page.locator(".ev-correction[open]");
     assert.equal(
-      await form.getByLabel("Event", { exact: true }).inputValue(),
-      "EthCC",
+      await page
+        .getByRole("button", {
+          name: /correction|submit an event|update your event/i,
+        })
+        .count(),
+      0,
     );
     assert.equal(
-      await form.getByLabel("Event ID", { exact: true }).inputValue(),
-      ethcc.id,
+      await page
+        .getByRole("heading", { name: "Are you the organiser?" })
+        .count(),
+      0,
     );
-    await form
-      .getByLabel("Your email", { exact: true })
-      .fill("test@example.com");
-    await form
-      .getByLabel("What needs correcting?")
-      .fill("Please check the official venue address.");
-    await form.getByRole("checkbox").check();
-    await form
-      .getByRole("button", { name: "Send correction", exact: true })
-      .click();
-    await form.getByRole("status").waitFor();
-    assert.ok(correction.mensagem.includes(ethcc.id));
-    await page.keyboard.press("Escape");
     let newsletter;
     await page.route("**/api/events/newsletter", (r) => {
       newsletter = r.request().postDataJSON();
@@ -148,34 +143,6 @@ fs.mkdirSync(out, { recursive: true });
     await page.getByRole("button", { name: "Subscribe", exact: true }).click();
     await page.locator(".ev-newsletter [role=status]").waitFor();
     assert.equal(newsletter.consent, true);
-    await page
-      .getByRole("button", { name: "Submit an event", exact: true })
-      .click();
-    const submit = page.locator(".ev-correction[open]");
-    await submit
-      .getByLabel("Event", { exact: true })
-      .fill("A new public conference");
-    await submit
-      .getByLabel("Your email", { exact: true })
-      .fill("test@example.com");
-    await submit
-      .getByLabel("Event details and dates")
-      .fill("Technology conference with dates to be confirmed.");
-    await submit
-      .getByLabel("Official event website")
-      .fill("https://example.com");
-    await submit.getByRole("checkbox").check();
-    await submit
-      .getByRole("button", { name: "Submit event", exact: true })
-      .click();
-    await submit.getByRole("status").waitFor();
-    assert.equal(correction.servico, "Submit an event");
-    await page.keyboard.press("Escape");
-    assert.ok(
-      await page
-        .getByRole("link", { name: "Explore studio services" })
-        .isVisible(),
-    );
     await page.screenshot({ path: path.join(out, "mobile-event-page.png") });
     await page.evaluate(() =>
       document
@@ -251,7 +218,7 @@ fs.mkdirSync(out, { recursive: true });
     assert.ok(metrics.some((e) => e.action === "search_empty"));
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: static SEO, legacy aliases, anonymous ICS, prefilled ID corrections, submissions, opt-in newsletter/date alerts, anonymous measurements, mobile sizing and minimum text size. No real emails sent.",
+      "PASS: static SEO, legacy aliases, anonymous ICS, read-only catalogue, opt-in newsletter/date alerts, anonymous measurements, mobile sizing and minimum text size. No real emails sent.",
     );
   } finally {
     await browser.close();
