@@ -39,3 +39,8 @@ next-env.d.ts
 
 # vercel
 .vercel
+
+# Generated event share images and local verification working notes.
+/public/events/og/
+/src/content/events/og-hashes.json
+/src/content/events/internal-verification.json

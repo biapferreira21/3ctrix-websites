@@ -8,11 +8,13 @@ export function EventCorrection({
   onClose,
   event,
   events,
+  mode = "correction",
 }: {
   open: boolean;
   onClose: () => void;
   event?: DirectoryEvent;
   events: DirectoryEvent[];
+  mode?: "correction" | "submit";
 }) {
   const dialog = useRef<HTMLDialogElement>(null),
     [busy, setBusy] = useState(false),
@@ -45,7 +47,9 @@ export function EventCorrection({
           <X size={19} />
         </button>
       </div>
-      <h2 id="ev-correction-title">Suggest a correction</h2>
+      <h2 id="ev-correction-title">
+        {mode === "submit" ? "Submit an event" : "Suggest a correction"}
+      </h2>
       {open && (
         <form
           key={event?.id || "any"}
@@ -64,7 +68,10 @@ export function EventCorrection({
                     formType: "studio",
                     nome: String(f.get("name") || "Event directory visitor"),
                     email: f.get("email"),
-                    servico: "Event directory correction",
+                    servico:
+                      mode === "submit"
+                        ? "Submit an event"
+                        : "Event directory correction",
                     mensagem: `Event: ${selected?.name || name}\nEvent ID: ${selected?.id || "Not matched"}\nOfficial source: ${String(f.get("source") || "Not supplied")}\n\n${String(f.get("message") || "")}`,
                     consentimento: f.get("consent") === "on",
                     _gotcha: f.get("_gotcha"),
@@ -75,7 +82,7 @@ export function EventCorrection({
                 throw Error(data.error || "The correction could not be sent.");
               setError(false);
               setMessage(
-                "Thank you. Your correction has been sent to 3C Trix for review.",
+                "Thank you. Your information has been sent to 3C Trix for review.",
               );
             } catch (e) {
               setError(true);
@@ -96,7 +103,13 @@ export function EventCorrection({
               maxLength={300}
             />
           </label>
-          {!event && (
+          {event && (
+            <label>
+              Event ID
+              <input name="eventId" value={event.id} readOnly />
+            </label>
+          )}
+          {!event && mode !== "submit" && (
             <datalist id="correction-events">
               {events.map((e) => (
                 <option key={e.id} value={e.name} />
@@ -118,7 +131,9 @@ export function EventCorrection({
             />
           </label>
           <label>
-            What needs correcting?
+            {mode === "submit"
+              ? "Event details and dates"
+              : "What needs correcting?"}
             <textarea
               name="message"
               required
@@ -128,12 +143,19 @@ export function EventCorrection({
             />
           </label>
           <label>
-            Official source link (optional)
-            <input name="source" type="url" maxLength={500} />
+            {mode === "submit"
+              ? "Official event website"
+              : "Official source link (optional)"}
+            <input
+              name="source"
+              type="url"
+              required={mode === "submit"}
+              maxLength={500}
+            />
           </label>
           <label className="ev-form-consent">
             <input name="consent" type="checkbox" required />I agree to be
-            contacted about this correction.{" "}
+            contacted about this submission.{" "}
             <Link href="/politica-de-privacidade">Privacy policy</Link>
           </label>
           <label className="ev-honeypot" aria-hidden="true">
@@ -141,7 +163,11 @@ export function EventCorrection({
             <input name="_gotcha" tabIndex={-1} autoComplete="off" />
           </label>
           <button className="ev-primary" disabled={busy}>
-            {busy ? "Sending…" : "Send correction"}
+            {busy
+              ? "Sending…"
+              : mode === "submit"
+                ? "Submit event"
+                : "Send correction"}
           </button>
           {message && <p role={error ? "alert" : "status"}>{message}</p>}
         </form>

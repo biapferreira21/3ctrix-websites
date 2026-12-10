@@ -4,7 +4,8 @@ import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
   title: "Privacy Policy | 3C Trix Studio",
-  description: "How 3C Trix Studio handles information submitted through this website.",
+  description:
+    "How 3C Trix Studio handles information submitted through this website.",
   alternates: { canonical: "/politica-de-privacidade" },
 };
 
@@ -25,23 +26,24 @@ function Section({
 
 export default function PrivacyPolicyPage() {
   return (
-    <LegalLayout title="Privacy Policy" updatedAt="July 2026">
+    <LegalLayout title="Privacy Policy" updatedAt="December 2026">
       <p>
-        This working policy explains how {siteConfig.companyName} handles personal
+        This policy explains how {siteConfig.companyName} handles personal
         information submitted through this website, particularly through its
         contact forms.
       </p>
       <Section title="1. Information we collect">
         <p>
-          Depending on the form, information may include your name, organisation,
-          email address, website, project details and any other information you
-          choose to include in your message.
+          Depending on the form, information may include your name,
+          organisation, email address, website, project details and any other
+          information you choose to include in your message.
         </p>
       </Section>
       <Section title="2. How information is used">
         <p>
-          Information is used to review and respond to enquiries, prepare project
-          discussions or proposals, and maintain relevant business correspondence.
+          Information is used to review and respond to enquiries, prepare
+          project discussions or proposals, and maintain relevant business
+          correspondence.
         </p>
       </Section>
       <Section title="3. Service providers">
@@ -61,15 +63,34 @@ export default function PrivacyPolicyPage() {
       <Section title="5. Your rights">
         <p>
           Depending on applicable law, you may have rights to access, correct,
-          restrict or request deletion of personal information. Use the professional
-          contact email configured on this website to make a request.
+          restrict or request deletion of personal information. Use the
+          professional contact email configured on this website to make a
+          request.
         </p>
       </Section>
-      <Section title="6. Cookies and analytics">
+      <Section title="6. Event subscriptions">
         <p>
-          The website is designed to minimise tracking. If analytics or additional
-          cookies are enabled later, this policy and any required consent controls
-          should be updated first.
+          Date alerts and the events newsletter require your email address and
+          explicit confirmation. A date alert sends one notification when
+          confirmed dates are added to the directory. Newsletter subscriptions
+          are separate. Every confirmation email includes an unsubscribe link
+          that removes the live subscription.
+        </p>
+        <p>
+          Unconfirmed requests expire after 14 days. Active subscriptions expire
+          after two years. A sent date notification is retained for 30 days to
+          prevent duplicate delivery. Cloudflare hosts the subscription records
+          and Resend delivers email.
+        </p>
+      </Section>
+      <Section title="7. Cookies and analytics">
+        <p>
+          The events directory uses first-party, cookie-free measurement of
+          event-website clicks, calendar actions and searches that return no
+          results. It does not create persistent visitor identifiers. Obvious
+          email addresses, phone numbers and URLs are redacted from search text.
+          The directory respects the browser’s Do Not Track preference. These
+          aggregate usage records are processed by Cloudflare Analytics Engine.
         </p>
       </Section>
     </LegalLayout>

@@ -40,6 +40,11 @@ export type DirectoryEvent = {
   descriptionSource?: string;
   audienceScope: "event" | "series" | "organizer";
   metrics: EventMetric[];
+  slug?: string;
+  updatedAt?: string;
+  region?: string;
+  reviewStatus?: "reviewed" | "needs-review";
+  sharedSeriesWith?: string;
   aliases?: string[];
   aliasIds?: string[];
   timeZone?: string;
@@ -139,9 +144,13 @@ const limits = {
   exhibitors: 10_000,
   speakers: 5_000,
 };
-export function reach(e: DirectoryEvent) {
+export function rankingMetrics(e: DirectoryEvent) {
   const eligible = e.metrics.filter(
-    (m) => m.scope !== "organizer" && Number.isFinite(m.value) && m.value >= 0,
+    (m) =>
+      m.scope !== "organizer" &&
+      !(e.sharedSeriesWith && m.scope === "series") &&
+      Number.isFinite(m.value) &&
+      m.value >= 0,
   );
   const metrics = Object.keys(weights).flatMap((type) => {
     const candidates = eligible
@@ -149,7 +158,19 @@ export function reach(e: DirectoryEvent) {
       .sort((a, b) => (b.asOf || "").localeCompare(a.asOf || ""));
     return candidates.length ? [candidates[0]] : [];
   });
-  if (!metrics.length) return { score: null, signals: 0 };
+  return metrics;
+}
+export function audienceSignal(e: DirectoryEvent, sort = "reach") {
+  const metrics = rankingMetrics(e);
+  return sort === "attendance"
+    ? metrics.find((m) => m.type === "attendance")
+    : metrics.sort((a, b) => weights[b.type] - weights[a.type])[0];
+}
+export const eventPath = (e: Pick<DirectoryEvent, "id" | "slug">) =>
+  e.slug ? "/events/" + e.slug : "/events?event=" + encodeURIComponent(e.id);
+export function reach(e: DirectoryEvent) {
+  const metrics = rankingMetrics(e);
+  if (metrics.length < 2) return { score: null, signals: metrics.length };
   const total = metrics.reduce((n, m) => n + weights[m.type], 0);
   const score = Math.round(
     (metrics.reduce(
@@ -171,6 +192,8 @@ export type EventFilters = {
   period: string;
   confirmed: boolean;
   format: string;
+  region?: string;
+  verification?: string;
 };
 export const initialEventFilters: EventFilters = {
   search: "",
@@ -179,6 +202,8 @@ export const initialEventFilters: EventFilters = {
   period: "upcoming",
   confirmed: false,
   format: "",
+  region: "",
+  verification: "",
 };
 export function coherentFilters(f: EventFilters): EventFilters {
   return {
@@ -221,22 +246,55 @@ export function filterEvents(
   today = todayISO(),
 ) {
   f = coherentFilters(f);
-  const q = normalize(f.search.trim());
+  const synonyms: Record<string, string> = {
+    ia: "ai",
+    lisboa: "lisbon",
+    munique: "munich",
+    munchen: "munich",
+    londres: "london",
+    amesterdao: "amsterdam",
+    estocolmo: "stockholm",
+    genebra: "geneva",
+    varsovia: "warsaw",
+    viena: "vienna",
+    praga: "prague",
+    atenas: "athens",
+    pequim: "beijing",
+    xangai: "shanghai",
+    zurique: "zurich",
+    hamburgo: "hamburg",
+    bucareste: "bucharest",
+    belgrado: "belgrade",
+    roma: "rome",
+  };
+  const query =
+    normalize(f.search.trim())
+      .replace(/nova iorque/g, "new york")
+      .replace(/cidade do cabo/g, "cape town")
+      .replace(/cidade do mexico/g, "mexico city")
+      .match(/[\p{L}\p{N}]+/gu)
+      ?.map((w) => synonyms[w] || w) || [];
   return events.filter(
     (e) =>
-      (!q ||
-        normalize(
-          [
-            e.name,
-            e.fullName,
-            e.city,
-            e.country,
-            ...e.topics,
-            ...(e.aliases || []),
-          ].join(" "),
-        ).includes(q)) &&
+      (!query.length ||
+        (() => {
+          const words =
+            normalize(
+              [
+                e.name,
+                e.fullName,
+                e.city,
+                e.country,
+                ...e.topics,
+                ...(e.aliases || []),
+              ].join(" "),
+            ).match(/[\p{L}\p{N}]+/gu) || [];
+          return query.every((q) => words.some((w) => w.startsWith(q)));
+        })()) &&
       (!f.category || e.topics.includes(f.category)) &&
       (!f.country || e.countryCode === f.country) &&
+      (!f.region || e.region === f.region) &&
+      (!f.verification || e.reviewStatus === f.verification) &&
       (!f.format || e.format === f.format) &&
       (!f.confirmed || dateBucket(e) === "confirmed") &&
       (!f.period ||
@@ -256,11 +314,9 @@ export function sortEvents(
 ) {
   const value = (e: DirectoryEvent) =>
     by === "audience"
-      ? e.audienceScope === "organizer"
-        ? -1
-        : (e.followers ?? -1)
+      ? (rankingMetrics(e).find((m) => m.type === "linkedin")?.value ?? -1)
       : by === "attendance"
-        ? (e.metrics.find((m) => m.type === "attendance")?.value ?? -1)
+        ? (rankingMetrics(e).find((m) => m.type === "attendance")?.value ?? -1)
         : (reach(e).score ?? -1);
   return [...events].sort(
     (a, b) =>
@@ -284,6 +340,24 @@ export function monthDays(month: string) {
 }
 export const onDay = (events: DirectoryEvent[], day: string) =>
   events.filter((e) => e.start && e.start <= day && (e.end || e.start) >= day);
+export function weekStart(date: string) {
+  const d = new Date(date + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+export function shiftDay(date: string, days: number) {
+  const d = new Date(date + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+export const inWeek = (events: DirectoryEvent[], start: string) =>
+  sortEvents(
+    events.filter(
+      (e) =>
+        e.start && e.start <= shiftDay(start, 6) && (e.end || e.start) >= start,
+    ),
+    "date",
+  );
 export function calendarLink(e: DirectoryEvent) {
   if (!e.start) return undefined;
   const end = new Date((e.end || e.start) + "T12:00:00Z");

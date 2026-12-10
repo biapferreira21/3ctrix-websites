@@ -145,9 +145,11 @@ export async function alertRequest(
     if (request.method === "GET")
       return html(
         action === "confirm"
-          ? "Confirm your date alert"
+          ? record.eventId === "__newsletter"
+            ? "Confirm your newsletter subscription"
+            : "Confirm your date alert"
           : "Unsubscribe from this alert",
-        `<p>${escape(record.name)}</p><p>${action === "confirm" ? "We will email you once when confirmed dates are added to the 3C Trix directory." : "This removes your email address from this event alert."}</p><form method="post"><input type="hidden" name="token" value="${escape(token)}"><button>${action === "confirm" ? "Confirm email alert" : "Unsubscribe"}</button></form>`,
+        `<p>${escape(record.name)}</p><p>${action === "confirm" ? (record.eventId === "__newsletter" ? "Confirm your subscription to occasional 3C Trix event updates." : "We will email you once when confirmed dates are added to the 3C Trix directory.") : "This removes your email address from this event alert."}</p><form method="post"><input type="hidden" name="token" value="${escape(token)}"><button>${action === "confirm" ? (record.eventId === "__newsletter" ? "Confirm subscription" : "Confirm email alert") : "Unsubscribe"}</button></form>`,
       );
     if (request.method !== "POST") return json({ ok: false }, 405);
     const suppliedOrigin = request.headers.get("Origin");
@@ -166,8 +168,12 @@ export async function alertRequest(
       });
       await store.delete(key);
       return html(
-        "Your date alert is active",
-        "<p>We will email you once when this directory records confirmed dates. You can unsubscribe using the link in your email.</p>",
+        record.eventId === "__newsletter"
+          ? "Your newsletter subscription is active"
+          : "Your date alert is active",
+        record.eventId === "__newsletter"
+          ? "<p>Your subscription is confirmed. You can unsubscribe using the link in your email.</p>"
+          : "<p>We will email you once when this directory records confirmed dates. You can unsubscribe using the link in your email.</p>",
       );
     }
     await Promise.all(
@@ -216,9 +222,17 @@ export async function alertRequest(
       },
       422,
     );
-  const event = (await catalogue(env)).find(
-    (e) => e.id === eventId || e.aliasIds?.includes(eventId),
-  );
+  const isNewsletter = eventId === "__newsletter";
+  const event = isNewsletter
+    ? {
+        id: "__newsletter",
+        name: "3C Trix events newsletter",
+        start: "",
+        dateStatus: "tba",
+      }
+    : (await catalogue(env)).find(
+        (e) => e.id === eventId || e.aliasIds?.includes(eventId),
+      );
   if (!event) return json({ ok: false, error: "Event not found." }, 404);
   if (event.start && event.dateStatus === "confirmed")
     return json(
@@ -273,8 +287,10 @@ export async function alertRequest(
     await send(
       env,
       email,
-      "Confirm your date alert — " + event.name,
-      `You requested an email when 3C Trix records confirmed dates for ${event.name}.\n\nConfirm the alert:\n${origin}/api/events/alerts?action=confirm&token=${confirm}\n\nThis link expires in 14 days. If you did not request this, do not confirm it.\n\nRemove this alert:\n${origin}/api/events/alerts?action=unsubscribe&token=${unsubscribe}`,
+      (isNewsletter
+        ? "Confirm your newsletter subscription — "
+        : "Confirm your date alert — ") + event.name,
+      `${isNewsletter ? "You requested the 3C Trix events newsletter." : "You requested an email when 3C Trix records confirmed dates for " + event.name + "."}\n\nConfirm the subscription:\n${origin}/api/events/alerts?action=confirm&token=${confirm}\n\nThis link expires in 14 days. If you did not request this, do not confirm it.\n\nRemove this alert:\n${origin}/api/events/alerts?action=unsubscribe&token=${unsubscribe}`,
       id,
     );
   } catch {
@@ -296,8 +312,9 @@ export async function alertRequest(
   }
   return json({
     ok: true,
-    message:
-      "Check your email and confirm the alert. We will notify you once when confirmed dates are added to this directory.",
+    message: isNewsletter
+      ? "Check your email to confirm your newsletter subscription."
+      : "Check your email and confirm the alert. We will notify you once when confirmed dates are added to this directory.",
   });
 }
 export async function notifyConfirmedDates(env: AlertEnv) {
