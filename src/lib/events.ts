@@ -1,3 +1,4 @@
+import { calculateEventIndex, eligibleIndexMetrics } from "./event-index.mjs";
 export type EventMetric = {
   type: "linkedin" | "attendance" | "exhibitors" | "speakers";
   value: number;
@@ -29,7 +30,8 @@ export type DirectoryEvent = {
   website: string;
   linkStatus: string;
   linkedin: string;
-  followers: number | null;
+  followers?: number | null;
+  reachIndex?: { score: number; signals: number; version: 2 };
   pageName: string;
   socials: Record<string, string>;
   source: string;
@@ -137,53 +139,39 @@ export const metricNames: Record<EventMetric["type"], string> = {
   exhibitors: "Previous exhibitors",
   speakers: "Previous speakers",
 };
-const weights = { linkedin: 50, attendance: 30, exhibitors: 10, speakers: 10 };
-const limits = {
-  linkedin: 1_000_000,
-  attendance: 200_000,
-  exhibitors: 10_000,
-  speakers: 5_000,
-};
 export function rankingMetrics(e: DirectoryEvent) {
-  const eligible = e.metrics.filter(
-    (m) =>
-      m.scope !== "organizer" &&
-      !(e.sharedSeriesWith && m.scope === "series") &&
-      Number.isFinite(m.value) &&
-      m.value >= 0,
-  );
-  const metrics = Object.keys(weights).flatMap((type) => {
-    const candidates = eligible
-      .filter((m) => m.type === type)
-      .sort((a, b) => (b.asOf || "").localeCompare(a.asOf || ""));
-    return candidates.length ? [candidates[0]] : [];
-  });
-  return metrics;
+  return eligibleIndexMetrics(e.metrics, !!e.sharedSeriesWith) as EventMetric[];
 }
-export function audienceSignal(e: DirectoryEvent, sort = "reach") {
-  const metrics = rankingMetrics(e);
-  return sort === "attendance"
-    ? metrics.find((m) => m.type === "attendance")
-    : metrics.sort((a, b) => weights[b.type] - weights[a.type])[0];
+export function audienceSignal(e: DirectoryEvent) {
+  return rankingMetrics(e).find((m) => m.type === "attendance");
 }
 export const eventPath = (e: Pick<DirectoryEvent, "id" | "slug">) =>
   e.slug ? "/events/" + e.slug : "/events?event=" + encodeURIComponent(e.id);
-export function reach(e: DirectoryEvent) {
-  const metrics = rankingMetrics(e);
-  if (metrics.length < 2) return { score: null, signals: metrics.length };
-  const total = metrics.reduce((n, m) => n + weights[m.type], 0);
-  const score = Math.round(
-    (metrics.reduce(
-      (n, m) =>
-        n +
-        weights[m.type] *
-          Math.min(1, Math.log10(1 + m.value) / Math.log10(1 + limits[m.type])),
-      0,
-    ) /
-      total) *
-      100,
+type IndexEvent = {
+  reachIndex?: DirectoryEvent["reachIndex"];
+  metrics?: EventMetric[];
+  sharedSeriesWith?: string;
+};
+export function reach(e: IndexEvent) {
+  if (e.reachIndex?.version === 2)
+    return { score: e.reachIndex.score, signals: e.reachIndex.signals };
+  return calculateEventIndex(
+    eligibleIndexMetrics(e.metrics || [], !!e.sharedSeriesWith),
   );
-  return { score, signals: metrics.length };
+}
+export function compareEventIndex(
+  a: IndexEvent & Pick<DirectoryEvent, "name" | "start" | "end">,
+  b: IndexEvent & Pick<DirectoryEvent, "name" | "start" | "end">,
+  today = todayISO(),
+) {
+  return (
+    Number(!a.start) - Number(!b.start) ||
+    reach(b).score - reach(a).score ||
+    (ongoing(a, today) ? today : a.start || "9999").localeCompare(
+      ongoing(b, today) ? today : b.start || "9999",
+    ) ||
+    a.name.localeCompare(b.name)
+  );
 }
 export type EventFilters = {
   search: string;
@@ -231,7 +219,10 @@ export function dateCounts(events: DirectoryEvent[]) {
     { confirmed: 0, provisional: 0, unverified: 0, tba: 0 },
   );
 }
-export function ongoing(e: DirectoryEvent, today = todayISO()) {
+export function ongoing(
+  e: Pick<DirectoryEvent, "start" | "end">,
+  today = todayISO(),
+) {
   return !!e.start && e.start < today && (e.end || e.start) >= today;
 }
 export const eventCount = (count: number) =>
@@ -312,21 +303,17 @@ export function sortEvents(
   by: string,
   today = todayISO(),
 ) {
-  const value = (e: DirectoryEvent) =>
-    by === "audience"
-      ? (rankingMetrics(e).find((m) => m.type === "linkedin")?.value ?? -1)
-      : by === "attendance"
-        ? (rankingMetrics(e).find((m) => m.type === "attendance")?.value ?? -1)
-        : (reach(e).score ?? -1);
+  if (!["date", "name", "attendance"].includes(by))
+    return [...events].sort((a, b) => compareEventIndex(a, b, today));
   return [...events].sort(
     (a, b) =>
       (by === "date"
         ? (ongoing(a, today) ? today : a.start || "9999").localeCompare(
             ongoing(b, today) ? today : b.start || "9999",
           )
-        : by === "name"
-          ? 0
-          : value(b) - value(a)) || a.name.localeCompare(b.name),
+        : by === "attendance"
+          ? (audienceSignal(b)?.value ?? -1) - (audienceSignal(a)?.value ?? -1)
+          : 0) || a.name.localeCompare(b.name),
   );
 }
 export function monthDays(month: string) {

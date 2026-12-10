@@ -95,29 +95,36 @@ export function EventDetailPage({
       <p className="ev-description">{event.description}</p>
       <EventPracticalDetails event={event} />
       <section className="ev-evidence">
-        <h2>Audience signals</h2>
+        <h2>Event index</h2>
         <p>
-          {r.score === null
-            ? "Insufficient data for a comparable reach index."
-            : `Reach index ${r.score}/100 · ${r.signals}/4 recorded signals.`}
+          <strong>{r.score}/100</strong> · {r.signals}/4 recorded signals.
         </p>
-        {rankingMetrics(event).map((m) => (
-          <div className="ev-metric" key={m.type}>
-            <div>
-              <strong>{new Intl.NumberFormat("en-GB").format(m.value)}</strong>
-              <span>{metricNames[m.type]}</span>
+        <p className="ev-footnote">
+          A discovery index with less weight for incomplete data. 0 means no
+          comparable data, not low event quality. Social follower counts are
+          kept internal.
+        </p>
+        {rankingMetrics(event)
+          .filter((m) => m.type !== "linkedin")
+          .map((m) => (
+            <div className="ev-metric" key={m.type}>
+              <div>
+                <strong>
+                  {new Intl.NumberFormat("en-GB").format(m.value)}
+                </strong>
+                <span>{metricNames[m.type]}</span>
+              </div>
+              <div>
+                <a href={m.source} target="_blank" rel="noopener noreferrer">
+                  Source
+                </a>
+                <small>
+                  {m.edition ? "Edition " + m.edition + " · " : ""}Checked{" "}
+                  {m.asOf}
+                </small>
+              </div>
             </div>
-            <div>
-              <a href={m.source} target="_blank" rel="noopener noreferrer">
-                Source
-              </a>
-              <small>
-                {m.edition ? "Edition " + m.edition + " · " : ""}Checked{" "}
-                {m.asOf}
-              </small>
-            </div>
-          </div>
-        ))}
+          ))}
         {event.sharedSeriesWith && (
           <p className="ev-footnote">
             Shared series audience is counted once across its editions.

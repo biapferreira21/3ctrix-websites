@@ -104,33 +104,45 @@ test("search uses word prefixes and Portuguese synonyms, without Asia/media subs
     }).every((e) => e.reviewStatus === "needs-review"),
   );
 });
-test("scores need two signals, exclude organisation metrics and count shared series only once", () => {
+test("every public event has a bounded index while follower counts stay build-only", () => {
+  const stored = JSON.parse(
+    readFileSync("src/content/events/social-audience.json"),
+  );
   const seen = new Set();
   for (const e of events) {
-    const metrics = rankingMetrics(e);
-    if (metrics.length < 2) assert.equal(reach(e).score, null);
-    for (const m of metrics) {
+    assert.ok(
+      Number.isInteger(reach(e).score) &&
+        reach(e).score >= 0 &&
+        reach(e).score <= 100,
+    );
+    assert.equal(e.followers, undefined);
+    assert.ok(!e.metrics.some((m) => m.type === "linkedin"));
+    const raw = {
+      ...e,
+      reachIndex: undefined,
+      metrics: [...e.metrics, ...stored[e.id].metrics],
+    };
+    assert.deepEqual(
+      reach(raw),
+      reach(e),
+      "public index must match internal measured inputs",
+    );
+    for (const m of rankingMetrics(raw)) {
       assert.notEqual(m.scope, "organizer");
       if (m.scope === "series") {
         const k = m.type + "|" + m.source;
-        assert.ok(!seen.has(k), "Repeated series " + k);
+        assert.ok(!seen.has(k));
         seen.add(k);
       }
     }
   }
-  const mwc = events.find((e) => e.id === "xl-476");
-  assert.notEqual(audienceSignal(mwc)?.scope, "organizer");
-  assert.equal(audienceSignal(mwc)?.type, "attendance");
-  const web = events.filter((e) =>
-    e.metrics.some(
-      (m) => m.scope === "series" && m.source.includes("/web-summit"),
-    ),
-  );
-  assert.ok(web.length >= 4);
   assert.equal(
-    web.filter((e) => rankingMetrics(e).some((m) => m.scope === "series"))
-      .length,
-    1,
+    Object.values(stored).filter((e) => e.followers !== null).length,
+    1389,
+  );
+  assert.equal(
+    audienceSignal(events.find((e) => e.id === "xl-476"))?.type,
+    "attendance",
   );
 });
 test("weekly agenda includes a spanning event once, including a month boundary", () => {

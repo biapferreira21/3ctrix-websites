@@ -27,6 +27,14 @@ def note_en(note):
  return note
 
 path=ROOT/'public/events/catalogue.json'; events=json.loads(path.read_text()); before=len(events)
+private_path=ROOT/'src/content/events/social-audience.json'
+private_audience=json.loads(private_path.read_text()) if private_path.exists() else {}
+for e in events:
+ if 'followers' not in e:
+  private=private_audience.get(e['id'],{})
+  e['followers']=private.get('followers')
+  e['metrics']=[m for m in e['metrics'] if m['type']!='linkedin']+private.get('metrics',[])
+
 for e in events:
  old=(e['name'],e['city'],e['country']); aliases=set(e.get('aliases',[]))
  if 'Rise of AI Converence' in e['name']:
