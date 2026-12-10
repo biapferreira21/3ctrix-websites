@@ -30,6 +30,11 @@ fs.mkdirSync(out, { recursive: true });
       ).json(),
       ethcc = data.find((e) => e.id === "xl-895"),
       web = data.find((e) => e.id === "xl-2107");
+    for (const path of [
+      "/events/social-audience.json",
+      "/src/content/events/social-audience.json",
+    ])
+      assert.equal((await page.request.get(base + path)).status(), 404);
     await page.request.put(base + "/events/catalogue.json", {
       data: { readOnlyProbe: true },
     });
@@ -79,6 +84,11 @@ fs.mkdirSync(out, { recursive: true });
     await page.goto(base + "/events/ai");
     await page.locator(".ev-landing-list>a").first().waitFor();
     assert.equal(await page.locator(".ev-landing-list>a").count(), 30);
+    const collectionIndices = await page
+      .locator(".ev-landing-list small")
+      .allTextContents();
+    assert.ok(collectionIndices.every((s) => /Index \d+\/100/.test(s)));
+    assert.ok(collectionIndices.some((s) => /Index [1-9]\d*\/100/.test(s)));
     await page
       .getByRole("button", { name: "Show more events", exact: true })
       .click();
