@@ -179,12 +179,14 @@ At small widths the hero becomes compact outside the ranking, the view navigatio
 
 Correction forms prefill name and ID; organiser links lead to studio services. `Submit an event` uses the existing contact delivery for review. The separate newsletter uses the same KV/email confirmation mechanism as date alerts, with reserved subscription ID `__newsletter`. The date-alert cron does not send newsletter campaigns. Tests mock all email delivery.
 
-Anonymous website clicks, calendar actions and empty-result searches are sent to `/api/events/metrics` and the `EVENT_METRICS` Analytics Engine binding, dataset `3ctrix_events`. No cookies, visitor IDs, IP addresses or user-agent strings are recorded by this endpoint; obvious email addresses, phone numbers and URLs in search text are redacted. Do Not Track disables client measurement and is respected by the endpoint. Analytics Engine fields: `blob1` = action (`website`, `calendar`, `search_empty`), `blob2` = public event ID, `blob3` = unsuccessful query, `double1` = 1. Use `SUM(_sample_interval)` when querying counts so sampled data is weighted correctly, for example:
+Anonymous website clicks, calendar actions and empty-result searches are sent to `/api/events/metrics` and stored in the existing `EVENTS_STORE` namespace. Each action gets an immutable, independent `metric:YYYY-MM-DD:action:UUID` record with a 30-day TTL; concurrent actions do not overwrite a shared counter. There are no cookies, persistent visitor IDs, IP addresses or user-agent strings in these records. Obvious email addresses, phone numbers and URLs in query text are redacted; Do Not Track disables client measurement and is respected by the endpoint.
 
-```sql
-SELECT blob1 AS action, SUM(_sample_interval) AS actions
-FROM "3ctrix_events"
-GROUP BY blob1
+Use the existing authorised Wrangler connection to obtain a daily report (UTC), including website/calendar totals by event and empty-result queries:
+
+```bash
+node scripts/events-metrics-report.mjs 2026-12-10
 ```
+
+The report reads only the metric prefix and never reads subscription records. KV is eventually consistent, so allow its normal propagation delay before checking recent actions. Recording uses the account’s existing KV operation quota. No Analytics Engine activation, extra paid service or change to account permissions is required.
 
 The privacy policy describes subscriptions, retention and cookie-free measurements. The browser suites cover canonical and legacy links, static metadata/JSON-LD/sitemap/OG images, source-review and region filters, mobile agenda/layout, map precision, forms and measured interactions. `tests/eventsPublic.test.mjs` also checks normalisation repeatability, word-prefix search, series deduplication, minimum evidence and telemetry redaction.

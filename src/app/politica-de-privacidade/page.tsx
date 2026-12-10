@@ -90,7 +90,8 @@ export default function PrivacyPolicyPage() {
           results. It does not create persistent visitor identifiers. Obvious
           email addresses, phone numbers and URLs are redacted from search text.
           The directory respects the browser’s Do Not Track preference. These
-          aggregate usage records are processed by Cloudflare Analytics Engine.
+          anonymous action records are hosted by Cloudflare and expire after 30
+          days.
         </p>
       </Section>
     </LegalLayout>

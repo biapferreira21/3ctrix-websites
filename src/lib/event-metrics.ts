@@ -1,10 +1,10 @@
 export type EventMetricsEnv = {
-  EVENT_METRICS?: {
-    writeDataPoint(data: {
-      indexes: string[];
-      blobs: string[];
-      doubles: number[];
-    }): void;
+  EVENTS_STORE?: {
+    put(
+      key: string,
+      value: string,
+      options: { expirationTtl: number; metadata: Record<string, string> },
+    ): Promise<void>;
   };
 };
 export async function metricRequest(request: Request, env: EventMetricsEnv) {
@@ -13,7 +13,7 @@ export async function metricRequest(request: Request, env: EventMetricsEnv) {
   if (request.headers.get("Origin") !== new URL(request.url).origin)
     return reply(403);
   if (request.headers.get("DNT") === "1") return reply(204);
-  if (!env.EVENT_METRICS) return reply(503);
+  if (!env.EVENTS_STORE) return reply(503);
   const body = await request.text();
   if (body.length > 1000) return reply(413);
   let data;
@@ -26,7 +26,7 @@ export async function metricRequest(request: Request, env: EventMetricsEnv) {
     return reply(422);
   const id =
     typeof data.eventId === "string" &&
-    /^(xl-\d+|legacy-[a-f0-9]+)$/.test(data.eventId)
+    /^(xl-\d+|unverified-\d+|legacy-[a-f0-9]+)$/.test(data.eventId)
       ? data.eventId
       : "";
   if (data.action !== "search_empty" && !id) return reply(422);
@@ -36,10 +36,14 @@ export async function metricRequest(request: Request, env: EventMetricsEnv) {
       : "";
   // Do not store emails, phone numbers, URLs or other identifiers from free text.
   if (/@|https?:|\d[\d\s()+-]{6,}/i.test(query)) query = "[redacted]";
-  env.EVENT_METRICS.writeDataPoint({
-    indexes: ["events"],
-    blobs: [data.action, id, query],
-    doubles: [1],
-  });
+  const at = new Date().toISOString(),
+    entry = { action: data.action as string, eventId: id, query, at };
+  // One immutable record per action avoids read/modify/write counter races.
+  // A random action key is not stored in the browser or reused across visits.
+  await env.EVENTS_STORE.put(
+    "metric:" + at.slice(0, 10) + ":" + data.action + ":" + crypto.randomUUID(),
+    JSON.stringify(entry),
+    { expirationTtl: 30 * 86400, metadata: entry },
+  );
   return reply(204);
 }

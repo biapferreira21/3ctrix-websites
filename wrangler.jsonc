@@ -43,11 +43,5 @@
     "crons": [
       "15 8 * * *"
     ]
-  },
-  "analytics_engine_datasets": [
-    {
-      "binding": "EVENT_METRICS",
-      "dataset": "3ctrix_events"
-    }
-  ]
+  }
 }

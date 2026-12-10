@@ -159,7 +159,13 @@ test("map clustering merges nearby screen points and keeps approximate country p
 });
 test("anonymous metrics accept only known actions, respect DNT and redact identifiers in queries", async () => {
   const written = [],
-    env = { EVENT_METRICS: { writeDataPoint: (p) => written.push(p) } };
+    env = {
+      EVENTS_STORE: {
+        async put(key, value, options) {
+          written.push({ key, value: JSON.parse(value), options });
+        },
+      },
+    };
   const request = (data, headers = {}) =>
     new Request("https://3ctrix.com/api/events/metrics", {
       method: "POST",
@@ -184,7 +190,7 @@ test("anonymous metrics accept only known actions, respect DNT and redact identi
     ).status,
     204,
   );
-  assert.equal(written[1].blobs[2], "[redacted]");
+  assert.equal(written[1].value.query, "[redacted]");
   await metricRequest(
     request({ action: "website", eventId: "xl-476" }, { DNT: "1" }),
     env,
@@ -203,6 +209,18 @@ test("anonymous metrics accept only known actions, respect DNT and redact identi
     ).status,
     422,
   );
+  assert.equal(
+    (
+      await metricRequest(
+        request({ action: "website", eventId: "unverified-136" }),
+        env,
+      )
+    ).status,
+    204,
+  );
+  assert.equal(new Set(written.map((e) => e.key)).size, written.length);
+  assert.ok(written.every((e) => e.options.expirationTtl === 30 * 86400));
+  assert.equal(written[1].options.metadata.query, "[redacted]");
 });
 test("data preparation is repeatable and does not replace real modification dates with build time", () => {
   const before = readFileSync("public/events/catalogue.json", "utf8");
