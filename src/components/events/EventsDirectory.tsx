@@ -475,6 +475,8 @@ export function EventsDirectory({
                 {metric.scope === "series" ? " · shared series" : ""}
               </small>
             </>
+          ) : sort === "attendance" ? (
+            <span className="ev-unmeasured">Not recorded</span>
           ) : (
             <span className="ev-unmeasured">
               <>

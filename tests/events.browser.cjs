@@ -47,6 +47,18 @@ fs.mkdirSync(out, { recursive: true });
         .count(),
       0,
     );
+    await page.getByLabel("Sort events").selectOption("attendance");
+    await page
+      .getByRole("region", { name: "Event ranking" })
+      .getByText("Previous attendance", { exact: true })
+      .first()
+      .waitFor();
+    assert.ok(
+      !(
+        await page.locator(".ev-row .ev-table-audience").allTextContents()
+      ).some((s) => s.includes("Recorded signals")),
+    );
+    await page.getByLabel("Sort events").selectOption("reach");
 
     await page.screenshot({ path: path.join(out, "ranking.png") });
     const hero = await page.locator(".ev-hero-stat>b").innerText();
