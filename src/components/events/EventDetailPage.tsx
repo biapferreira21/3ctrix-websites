@@ -1,21 +1,23 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ArrowUpRight, Sparkles } from "lucide-react";
 import {
   CalendarDownload,
   EventPracticalDetails,
 } from "./EventPracticalDetails";
+import { EventRatings } from "./EventRatings";
 import {
   calendarLink,
   dateLabel,
   eventPath,
-  eventCount,
   metricNames,
   rankingMetrics,
   reach,
   todayISO,
   type DirectoryEvent,
 } from "@/lib/events";
+import { communityIndex, type RatingSummary } from "@/lib/event-ratings";
 import { slugify } from "@/lib/event-pages";
 import { trackEventAction } from "@/lib/events-tracking";
 export function EventDetailPage({
@@ -25,18 +27,28 @@ export function EventDetailPage({
   event: DirectoryEvent;
   asOf: string;
 }) {
-  const [copied, setCopied] = useState(""),
-    [today, setToday] = useState(asOf);
+  const [copied, setCopied] = useState("");
+  const [today, setToday] = useState(asOf);
+  const [rating, setRating] = useState<RatingSummary | null>(null);
   useEffect(() => setToday(todayISO()), []);
-  const r = reach(event),
-    ended = event.end && event.end < today;
+  const r = reach({ ...event, rating: rating || undefined });
+  const ended = event.end && event.end < today;
+  const description = event.description
+    .replace(/(?:[^.]*focused on[^.]*\.\s*)?Takes place in[^.]*\.?$/i, "")
+    .trim();
+  const influence = communityIndex(
+    reach({ ...event, rating: undefined }).score,
+    rating || undefined,
+  ).influence;
   return (
-    <article className="ev-event-page">
+    <article className="ev-event-page ev-event-clean">
       <nav className="ev-breadcrumb" aria-label="Breadcrumb">
         <Link href="/events">Events</Link>
-        <span>/</span>
         {event.city && event.precision === "city" && (
-          <Link href={"/events/" + slugify(event.city)}>{event.city}</Link>
+          <>
+            <span>/</span>
+            <Link href={"/events/" + slugify(event.city)}>{event.city}</Link>
+          </>
         )}
         {event.start && (
           <>
@@ -47,13 +59,28 @@ export function EventDetailPage({
           </>
         )}
       </nav>
-      <h1>{event.name}</h1>
-      <p className="ev-detail-location">
-        {[event.city, event.countryCode ? event.country : ""]
-          .filter(Boolean)
-          .join(", ") || "Location TBA"}{" "}
-        · {event.format}
-      </p>
+      <div className="ev-event-title">
+        <div>
+          <h1>{event.name}</h1>
+          <p className="ev-detail-location">
+            {[event.city, event.countryCode ? event.country : ""]
+              .filter(Boolean)
+              .join(", ") || "Location TBA"}{" "}
+            · {event.format}
+          </p>
+        </div>
+        <div
+          className="ev-event-index"
+          aria-label={"Event index " + r.score + " out of 100"}
+        >
+          <Sparkles size={16} />
+          <strong>
+            {r.score}
+            <small>/100</small>
+          </strong>
+          <span>Index</span>
+        </div>
+      </div>
       <div className="ev-detail-topics">
         {event.topics.map((t) => (
           <Link
@@ -70,14 +97,14 @@ export function EventDetailPage({
           <b>{dateLabel(event)}</b>
           <span className="ev-date-state">
             {ended
-              ? "This edition has ended"
+              ? "Edition ended"
               : event.dateStatus === "confirmed"
-                ? "Confirmed dates"
+                ? "Confirmed"
                 : !event.start
                   ? "Dates TBA"
                   : event.dateStatus === "unverified"
-                    ? "Dates need confirmation"
-                    : "Provisional dates"}
+                    ? "Needs confirmation"
+                    : "Provisional"}
           </span>
         </div>
         {calendarLink(event) && (
@@ -92,65 +119,7 @@ export function EventDetailPage({
         )}
         {event.start && <CalendarDownload event={event} />}
       </div>
-      <p className="ev-description">{event.description}</p>
-      <EventPracticalDetails event={event} />
-      <section className="ev-evidence">
-        <h2>Event index</h2>
-        <p>
-          <strong>{r.score}/100</strong> · {r.signals}/4 recorded signals.
-        </p>
-        <p className="ev-footnote">
-          A discovery index with less weight for incomplete data. 0 means no
-          comparable data, not low event quality. Social follower counts are
-          kept internal.
-        </p>
-        {rankingMetrics(event)
-          .filter((m) => m.type !== "linkedin")
-          .map((m) => (
-            <div className="ev-metric" key={m.type}>
-              <div>
-                <strong>
-                  {new Intl.NumberFormat("en-GB").format(m.value)}
-                </strong>
-                <span>{metricNames[m.type]}</span>
-              </div>
-              <div>
-                <a href={m.source} target="_blank" rel="noopener noreferrer">
-                  Source
-                </a>
-                <small>
-                  {m.edition ? "Edition " + m.edition + " · " : ""}Checked{" "}
-                  {m.asOf}
-                </small>
-              </div>
-            </div>
-          ))}
-        {event.sharedSeriesWith && (
-          <p className="ev-footnote">
-            Shared series audience is counted once across its editions.
-          </p>
-        )}
-      </section>
-      <details className="ev-source-details">
-        <summary>Dates, location & sources</summary>
-        <p>{event.dateNote}</p>
-        <p>
-          Event details updated {event.updatedAt || event.verifiedAt}. Confirm
-          current booking conditions with the organiser.
-        </p>
-        <p>
-          {event.precision === "city"
-            ? "Discovery-map pins show the city centre. Use the venue map for the address."
-            : event.precision === "country"
-              ? "Only the country is established; the map pin is an approximate reference."
-              : "An exact location is not yet established."}
-        </p>
-        {event.website && (
-          <a href={event.website} target="_blank" rel="noopener noreferrer">
-            Official event website
-          </a>
-        )}
-      </details>
+      {description && <p className="ev-description">{description}</p>}
       <div className="ev-detail-actions">
         {event.website && (
           <a
@@ -160,7 +129,7 @@ export function EventDetailPage({
             rel="noopener noreferrer"
             onClick={() => trackEventAction("website", event.id)}
           >
-            Visit official website
+            Official website <ArrowUpRight size={14} aria-hidden />
           </a>
         )}
         <button
@@ -176,11 +145,76 @@ export function EventDetailPage({
         </button>
         <span role="status">{copied}</span>
       </div>
-      <p className="ev-calendar-help">
-        Download .ics to use a calendar app without a Google account. Times are
-        only included when published; otherwise the file uses an all-day
-        placeholder.
-      </p>
+      <EventPracticalDetails event={event} />
+      <EventRatings event={event} onSummary={setRating} />
+      <details className="ev-source-details ev-index-details">
+        <summary>How the index works</summary>
+        <p>
+          Recorded reach and community experience, on a 0–100 scale. Recent,
+          more complete ratings gain influence as more people contribute. A few
+          reviews have a small effect.
+        </p>
+        {rating && (
+          <p>
+            Community weight: {Math.round(influence * 100)}%. Ratings describe
+            the editions people attended; future editions may differ.
+          </p>
+        )}
+        <p>
+          Without ratings, the recorded reach index applies. A zero means no
+          comparable data.
+        </p>
+      </details>
+      <details className="ev-source-details">
+        <summary>Sources & event facts</summary>
+        {event.dateStatus !== "confirmed" && event.dateNote && (
+          <p>{event.dateNote}</p>
+        )}
+        <p>
+          Updated {event.updatedAt || event.verifiedAt}.{" "}
+          {event.precision === "city"
+            ? "Discovery map: city centre."
+            : event.precision === "country"
+              ? "Discovery map: approximate country location."
+              : "Location TBA."}
+        </p>
+        {rankingMetrics(event)
+          .filter((m) => m.type !== "linkedin")
+          .map((m) => (
+            <div className="ev-compact-fact" key={m.type}>
+              <span>{metricNames[m.type]}</span>
+              <b>{new Intl.NumberFormat("en-GB").format(m.value)}</b>
+              <a href={m.source} target="_blank" rel="noopener noreferrer">
+                Source <ArrowUpRight size={13} aria-hidden />
+              </a>
+              <small>
+                {m.edition ? m.edition + " edition · " : ""}
+                {m.asOf}
+              </small>
+            </div>
+          ))}
+        {event.detailsSources?.map((s, i) => (
+          <a
+            className="ev-fact-source"
+            href={s.url}
+            key={i}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Official details · {s.asOf} <ArrowUpRight size={13} aria-hidden />
+          </a>
+        ))}
+        {event.website && (
+          <a
+            className="ev-fact-source"
+            href={event.website}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Event website <ArrowUpRight size={13} aria-hidden />
+          </a>
+        )}
+      </details>
     </article>
   );
 }

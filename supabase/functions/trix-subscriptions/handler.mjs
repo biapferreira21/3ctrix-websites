@@ -1,8 +1,11 @@
-// Server-to-server access is limited to the two subscription tables. No CORS,
+// Server-to-server access is limited to subscription/rating tables and named
+// rating RPCs. No CORS,
 // browser sessions, event catalogue, arbitrary URLs, or general database proxy.
 const tables = new Set([
   "trix_event_subscriptions",
   "trix_subscription_migrations",
+  "trix_event_ratings",
+  "trix_event_rating_summary",
 ]);
 const columns = new Set([
   "id",
@@ -26,6 +29,22 @@ const columns = new Set([
   "records",
   "started_at",
   "completed_at",
+  "subject_key",
+  "rater_hash",
+  "attended_year",
+  "venue",
+  "speakers",
+  "networking",
+  "exhibitors",
+  "programme",
+  "organisation",
+  "value",
+  "review_count",
+  "effective_count",
+  "mean",
+  "dimensions",
+  "first_year",
+  "last_year",
 ]);
 const noCache = {
   "Cache-Control": "no-store",
@@ -58,21 +77,32 @@ export function createSubscriptionGateway({
       if (difference) return fail(401);
       const incoming = new URL(request.url);
       const match = incoming.pathname.match(
-        /\/trix-subscriptions\/(trix_[a-z_]+)$/,
+        /\/trix-subscriptions\/(rpc\/)?(trix_[a-z_]+)$/,
       );
-      const table = match?.[1];
-      if (!tables.has(table)) return fail(404);
+      const rpc = !!match?.[1];
+      const table = match?.[2];
+      if (
+        rpc
+          ? !["trix_save_event_rating", "trix_prune_event_ratings"].includes(
+              table,
+            )
+          : !tables.has(table)
+      )
+        return fail(404);
       const method = request.method;
       if (!["GET", "POST", "PATCH", "DELETE"].includes(method))
         return fail(405);
       if (table === "trix_subscription_migrations" && method === "DELETE")
+        return fail(403);
+      if (rpc && (method !== "POST" || incoming.search)) return fail(405);
+      if (table === "trix_event_rating_summary" && method !== "GET")
         return fail(403);
       for (const [field, value] of incoming.searchParams) {
         if (field === "select") {
           if (value !== "*" && !value.split(",").every((c) => columns.has(c)))
             return fail(400);
         } else if (field === "order") {
-          if (value !== "id.asc") return fail(400);
+          if (!["id.asc", "subject_key.asc"].includes(value)) return fail(400);
         } else if (field === "limit" || field === "offset") {
           if (
             !/^\d+$/.test(value) ||
@@ -112,7 +142,10 @@ export function createSubscriptionGateway({
         const parsed = JSON.parse(body);
         if (!parsed || typeof parsed !== "object") return fail(400);
       }
-      const target = new URL("/rest/v1/" + table, projectUrl);
+      const target = new URL(
+        "/rest/v1/" + (rpc ? "rpc/" : "") + table,
+        projectUrl,
+      );
       target.search = incoming.search;
       const headers = {
         apikey: projectKey,

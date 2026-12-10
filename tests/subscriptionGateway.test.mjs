@@ -44,9 +44,38 @@ test("subscription gateway denies missing/wrong credentials, browser origins and
     [f.request("trix_event_subscriptions?select=*,profiles(*)"), 400],
     [f.request("trix_event_subscriptions?limit=501"), 400],
     [f.request("trix_subscription_migrations", { method: "DELETE" }), 403],
+    [f.request("trix_event_rating_summary", { method: "DELETE" }), 403],
+    [f.request("rpc/arbitrary_function", { method: "POST", body: "{}" }), 404],
+    [f.request("rpc/trix_save_event_rating"), 405],
   ])
     assert.equal((await f.handler(req)).status, status);
   assert.equal(f.calls.length, 0);
+});
+test("rating gateway permits only named private rating RPCs and the aggregate view", async () => {
+  const f = fixture();
+  assert.equal(
+    (
+      await f.handler(
+        f.request("rpc/trix_save_event_rating", {
+          method: "POST",
+          body: JSON.stringify({ p_subject: "test:pt:lisbon" }),
+        }),
+      )
+    ).status,
+    200,
+  );
+  assert.equal(
+    f.calls[0].target.pathname,
+    "/rest/v1/rpc/trix_save_event_rating",
+  );
+  assert.equal(
+    (
+      await f.handler(
+        f.request("trix_event_rating_summary?order=subject_key.asc&limit=500"),
+      )
+    ).status,
+    200,
+  );
 });
 test("gateway forwards only private table operations and never returns project secrets or upstream errors", async () => {
   const f = fixture();
