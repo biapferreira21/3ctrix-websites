@@ -98,3 +98,5 @@ NODE_USE_ENV_PROXY=1 EVENTS_TEST_URL=http://127.0.0.1:8788 node --env-file=/path
 ```
 
 The browser suite uses the real private Supabase gateway with a unique synthetic subject that is absent from the public catalogue. It checks 360px and desktop controls, signed-cookie ownership, persistence across reloads, zero scores, updates without extra votes, isolation between browsers, index changes and removal. Its `finally` block removes that exact synthetic subject. No real user's rating is changed and no email is sent. `tests/eventRatings.schema.sql` runs only in an isolated test database and rolls back its fixture.
+
+Community-rating release verified on 10 December 2026: Cloudflare Worker `429078bb-c342-4918-be52-158075b4f42d` serves 100% of traffic. Production event pages and aggregate/personal rating reads returned 200; incomplete ratings returned 422 and cross-origin writes returned 403. Reading does not set a browser cookie. Synthetic rating fixtures were removed (0 saved reviews at release); the 2 newsletter subscriptions remain present. No fabricated reviews or test emails were published. The existing routes and daily cron remain active.
