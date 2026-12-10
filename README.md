@@ -201,3 +201,7 @@ EVENTS_TEST_URL=http://127.0.0.1:8788 node --experimental-strip-types tests/news
 ```
 
 It exercises the actual native form, confirmation, stripped-query fallback, repeated confirmation, friendly error page and unsubscribe, with isolated in-memory subscriptions and mocked email delivery.
+
+## Prepared Supabase subscription backend
+
+A private, server-side Supabase backend and migration are prepared in `supabase/README.md`. They are not active until a dedicated 3C Trix project is connected and the cutover is verified. Production remains on KV by default. Existing tokens, consent states and expiry dates are preserved; source inventories print aggregate counts only. The migration completion guard prevents replaying old snapshots after unsubscribes. Credentials are server-only. Public event records remain read-only.

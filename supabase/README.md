@@ -1,0 +1,51 @@
+# Private event subscriptions on Supabase
+
+Status: prepared integration, not activated. Production continues to use Cloudflare KV until a dedicated 3C Trix project is connected, its schema is applied and migration is verified. Do not reuse the unrelated project's database implicitly.
+
+## Model and permissions
+
+Apply `migrations/202612100001_event_subscriptions.sql` to the dedicated project. `trix_event_subscriptions` stores email, event/newsletter topic, consent state, timestamps, expiry, token mappings and an optional preferences object for later features. `__newsletter` denotes the editorial newsletter; all other event IDs are independent, one-off date alerts. No newsletter is sent by the date-alert task.
+
+RLS is enabled. Both anonymous and authenticated browser roles have their grants revoked and no access policies. Only server-side service credentials can access subscriptions. Public event editing remains disabled; this is not a public event catalogue table. Confirmation/unsubscribe changes use conditional updates/deletes and cannot recreate a deleted subscription. Deduplication is enforced by database constraints, including email/topic uniqueness. Confirmation still requires an explicit POST; GET email scanners do not activate or remove subscriptions.
+
+`trix_subscription_migrations` contains only a source digest/count and migration timestamps. Its completion guard prevents replaying the old KV snapshot after people have unsubscribed. A partially completed migration can only resume the same frozen source.
+
+## Server configuration
+
+Use Cloudflare server secrets or a private local environment file, never `NEXT_PUBLIC_*`, client components, Git or chat:
+
+- `SUPABASE_URL`: the dedicated project URL.
+- `SUPABASE_SERVICE_ROLE_KEY`: the server-side service-role JWT or Supabase secret key. A publishable key is not sufficient.
+- `SUBSCRIPTIONS_STORAGE`: absent or `kv` preserves the current backend; `maintenance` pauses subscription requests and the date-alert task; `supabase` selects the database.
+
+`EVENTS_STORE` remains bound for short-lived rate limits and anonymous website metrics. With the database active, subscriber records and their token mappings are stored in Supabase, not newly written to KV. Configuration/database failures return an error; they never silently switch back to stale KV data.
+
+Resend remains the mail transport. Moving storage does not create campaigns or authorise an editorial send.
+
+## Cutover
+
+1. Connect the Supabase account and create a dedicated 3C Trix project in the intended region/plan. Confirm its identity before applying SQL. Do not incur an unapproved paid plan.
+2. Apply the migration and verify that unauthenticated/browser-role requests cannot read or change either table. Configure the private server credentials in Cloudflare.
+3. Build/deploy the compatible application with the KV backend still selected. Check normal subscription/confirmation/unsubscribe behaviour.
+4. Set the **live Worker** storage mode to `maintenance`. Wait for in-flight requests and KV propagation to settle. Take two stable source inventories before the final snapshot. New requests receive a readable retry message; do not pretend they were accepted.
+5. Run the inventory/migration from the repository with authenticated Wrangler. Output is aggregate-only; records remain in memory and temporary private CLI logs are removed. A dry run performs no database writes:
+
+   ```bash
+   node --experimental-strip-types scripts/migrate-event-subscriptions.mjs
+   ```
+
+   With writes paused on the live Worker, securely provide the database credentials and set the local migration environment to `SUBSCRIPTIONS_STORAGE=maintenance`, then run with `--apply`. The local flag is a guard, not a way to pause the live site. The migrator preserves record IDs, states, original unsubscribe tokens, confirmation hashes and actual KV expiry dates. Unknown historical confirmation timestamps remain NULL. It verifies the imported records before marking the one-shot migration complete. No emails are sent and no KV records are automatically deleted.
+6. Switch the live Worker to `supabase` only after verification. Validate existing confirmation/unsubscribe links, duplicate signup handling and the date-alert task. Update the privacy notice to identify Supabase as the subscription processor and retain Cloudflare for site hosting/rate limits/anonymous metrics.
+7. Complete the move by removing the **verified legacy subscription keys only** from KV (`alert:<id>`, the record's `email-event:` and `confirm:` keys, and `unsubscribe:<hash>`). Do not clear the namespace or delete rate/metric keys. Do not leave a second live email store behind after cutover: withdrawal/deletion must apply to the remaining stored copies too. Verify that no legacy email records remain before calling the migration complete.
+
+Never replay a completed migration. Never roll back by simply changing the flag to `kv` after database writes begin: that can lose new signups or restore unsubscribed people. A rollback requires pausing writes, reconciling the current database state back to KV (including removals and original expiries), and verifying it before switching.
+
+## Checks
+
+```bash
+node --experimental-strip-types --test tests/*.test.mjs
+npm run lint
+npx tsc --noEmit
+```
+
+The repository tests mock Resend and the Supabase REST boundary; no real recipient is emailed. Tests cover both storage backends, explicit confirmation, duplicate requests, one-off date alerts, deletion, expiry mapping and fail-closed configuration. The SQL has also been applied twice to an isolated PostgreSQL 17 database and checked with `tests/subscriptions.schema.sql` for duplicate prevention, server access, RLS and browser-role isolation. Run that fixture only in a disposable test database with Supabase-equivalent `anon`, `authenticated`, and `service_role BYPASSRLS` roles; it creates/deletes dummy data.
