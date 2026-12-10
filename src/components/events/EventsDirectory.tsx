@@ -601,7 +601,8 @@ export function EventsDirectory({
             </small>
             {!loading && (
               <small className="ev-catalogue-total">
-                {fullNumber(data.length)} unique events in the full catalogue ·
+                {fullNumber(data.length)} unique{" "}
+                {data.length === 1 ? "event" : "events"} in the full catalogue ·
                 includes past events
               </small>
             )}
@@ -973,7 +974,10 @@ export function EventsDirectory({
                           {fullNumber(
                             filtered.filter((e) => e.coordinates).length,
                           )}{" "}
-                          mapped events
+                          mapped{" "}
+                          {filtered.filter((e) => e.coordinates).length === 1
+                            ? "event"
+                            : "events"}
                         </span>
                         <p>
                           Drag to explore · scroll or pinch to zoom · click a
@@ -1021,8 +1025,10 @@ export function EventsDirectory({
                       </button>
                     )}
                     <p className="ev-footnote">
-                      {filtered.filter((e) => !e.coordinates).length} online or
-                      unlocated events remain available in the ranking and
+                      {eventCount(
+                        filtered.filter((e) => !e.coordinates).length,
+                      )}{" "}
+                      without mapped coordinates · available in the ranking and
                       calendar.
                     </p>
                   </>
@@ -1141,7 +1147,10 @@ export function EventsDirectory({
                     <div className="ev-calendar-undated">
                       <h3>Still on the horizon</h3>
                       <p>
-                        {filtered.filter((e) => !e.start).length} events have
+                        {eventCount(filtered.filter((e) => !e.start).length)}{" "}
+                        {filtered.filter((e) => !e.start).length === 1
+                          ? "has"
+                          : "have"}{" "}
                         dates to be announced.
                       </p>
                       <button
