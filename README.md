@@ -260,3 +260,37 @@ migration replay. `tests/liveCatalogue.schema.sql` exercises actual PostgreSQL
 permissions, publication, duplicates and concurrent-edit checks in a rolled-back
 fixture. The browser checks use mocked admin writes; real project reads verify
 the migrated snapshot without publishing fabricated events.
+
+
+## Editorial picks, codes and optional logos
+
+`/events?view=picks` is a separate, understated editorial view. It never pins or
+boosts events in ranking, map, calendar or collections. Confirmed ambassador
+relationships are labelled. Upcoming picks can contain a short recommendation,
+a copyable public discount code, benefit, expiry and booking link. Expired codes
+and ended editions are hidden from the promotional controls. A related post URL
+can link a future article without putting article text into the catalogue.
+
+The owner's event editor has collapsed “3C Trix picks & ambassador code” and
+“Logo & related post” sections. Disabled recommendation/code drafts remain in
+Supabase for the owner and are excluded from public DTOs. The same 15-second
+catalogue cache and existing owner allowlist apply. No new public editing path,
+ranking input, analytics SDK or mail campaign is introduced.
+
+Optional logos sit inside the existing event-name cell at 24 px, with no fallback
+box/initials. Browser uploads preserve aspect ratio and colours, fit within a
+transparent 160 px canvas, and become WebP before being sent. The authenticated
+gateway permits only WebP up to 80 KB in the dedicated `event-logos` public Storage
+bucket, created on the first authorised upload. It never makes a pre-existing
+private bucket public. Object paths are immutable; no automatic deletion occurs.
+Raw image files and arbitrary external favicon trackers are not used. Readers
+load logos lazily; events without a logo incur no image request.
+
+Only public promo facts were seeded for the four already-confirmed ambassador
+relationships. RAISE/MACHINA use the documented community offer and 15 June 2027
+expiry; Stablecon uses the separately supplied €200 offer. Private agreement,
+commission, contact, toolkit and registration-access details stay out of public
+catalogue data. No messages were sent. `tests/eventPicks.test.mjs` verifies ranking
+invariance, private drafts, safe links and upload authorisation; the browser suite
+checks mobile/desktop layout, exact code copying, 24 px logos and owner controls
+with mocked writes.

@@ -36,6 +36,34 @@ const url = (v) => {
     return "";
   }
 };
+const logoBase =
+  "https://jvvixaznbjjssghghicw.supabase.co/storage/v1/object/public/event-logos/";
+export const safeLogo = (v) => {
+  const value = url(v);
+  return value &&
+    (value.startsWith(logoBase) ||
+      new URL(value).origin === "https://3ctrix.com")
+    ? value
+    : "";
+};
+export function editorialFields(value, includeDraft = false) {
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    return undefined;
+  const enabled = value.enabled === true;
+  if (!includeDraft && !enabled) return undefined;
+  const expiresOn = date(value.expiresOn);
+  return {
+    enabled,
+    ambassador: value.ambassador === true,
+    note: text(value.note, 240),
+    code: text(value.code, 50),
+    benefit: text(value.benefit, 120),
+    ticketURL: url(value.ticketURL),
+    postURL: url(value.postURL),
+    expiresOn,
+    order: Math.max(0, Math.min(99, Math.floor(Number(value.order) || 0))),
+  };
+}
 const date = (v) =>
   /^\d{4}-\d{2}-\d{2}$/.test(v || "") &&
   Number.isFinite(Date.parse(v)) &&
@@ -183,6 +211,12 @@ export function publicEvent(row) {
       .filter((s) => url(s.url))
       .slice(0, 30)
       .map((s) => ({ url: url(s.url), asOf: date(s.asOf) }));
+  const post = url(d.postURL);
+  if (post) e.postURL = post;
+  const logo = safeLogo(d.logoURL);
+  if (logo) e.logoURL = logo;
+  const editorial = editorialFields(d.editorial);
+  if (editorial) e.editorial = editorial;
   const details = safeDetails(d.details);
   if (details) e.details = details;
   return e;
@@ -257,6 +291,8 @@ export function eventRow(input, previous) {
   };
   const clean = publicEvent(row);
   row.data = eventExtras({ ...clean, updatedAt: undefined });
+  const draft = editorialFields(base.editorial, true);
+  if (draft) row.data.editorial = draft;
   return row;
 }
 export function eventExtras(e) {

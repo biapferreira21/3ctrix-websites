@@ -10,6 +10,7 @@ import {
   ArrowLeft,
   Save,
 } from "lucide-react";
+import { EventEditorialFields } from "./EventEditorialFields";
 import { useEventAccount } from "./EventAccount";
 import { categories, type DirectoryEvent } from "@/lib/events";
 import { resolveEventLocation } from "@/lib/event-location";
@@ -540,6 +541,14 @@ export function EventManager() {
                 </label>
               </div>
             </details>
+            <EventEditorialFields
+              event={editing}
+              onChange={(changes) =>
+                setEditing((e) => (e ? { ...e, ...changes } : e))
+              }
+              onError={setError}
+              onBusy={setBusy}
+            />
             <div className="evm-actions evm-wide">
               <button className="evm-primary" disabled={busy} type="submit">
                 <Save size={16} />

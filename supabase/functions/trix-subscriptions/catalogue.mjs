@@ -1,4 +1,9 @@
-import { eventRow, publicEvent, slugifyEvent } from "./catalogue-model.mjs";
+import {
+  eventRow,
+  publicEvent,
+  slugifyEvent,
+  editorialFields,
+} from "./catalogue-model.mjs";
 const reply = (body, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 export async function catalogueGateway(
@@ -36,6 +41,12 @@ export async function catalogueGateway(
     }
     return value;
   }
+  const managedEvent = (r) => ({
+    ...publicEvent(r),
+    editorial: editorialFields(r.data?.editorial, true),
+    status: r.status,
+    revision: r.revision,
+  });
   const query = (values) => new URLSearchParams(values).toString();
   async function all(table) {
     let rows = [];
@@ -227,6 +238,94 @@ export async function catalogueGateway(
       );
     const action = body.action;
     if (action === "access") return reply({ allowed: true });
+    if (action === "uploadLogo") {
+      const id = typeof body.eventId === "string" ? body.eventId : "";
+      if (
+        !/^[a-zA-Z0-9._-]{1,100}$/.test(id) ||
+        !(
+          await rest(
+            "trix_events?" +
+              query({ id: "eq." + id, select: "id", limit: "1" }),
+          )
+        ).length
+      )
+        return reply({ error: "Save the event before uploading a logo." }, 422);
+      if (
+        typeof body.image !== "string" ||
+        body.image.length > 120000 ||
+        !/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(body.image)
+      )
+        return reply({ error: "Upload a small WebP logo." }, 422);
+      let bytes;
+      try {
+        bytes = Uint8Array.from(atob(body.image.split(",")[1]), (c) =>
+          c.charCodeAt(0),
+        );
+      } catch {
+        return reply({ error: "Invalid logo." }, 422);
+      }
+      if (
+        bytes.length > 80000 ||
+        bytes.length < 12 ||
+        new TextDecoder().decode(bytes.slice(0, 4)) !== "RIFF" ||
+        new TextDecoder().decode(bytes.slice(8, 12)) !== "WEBP"
+      )
+        return reply({ error: "Use a WebP logo smaller than 80 KB." }, 422);
+      const bucket = await transport(
+        new URL("/storage/v1/bucket/event-logos", projectUrl),
+        { headers, signal: AbortSignal.timeout(10000) },
+      );
+      if (bucket.status === 404) {
+        const created = await transport(
+          new URL("/storage/v1/bucket", projectUrl),
+          {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              id: "event-logos",
+              name: "event-logos",
+              public: true,
+              file_size_limit: 80000,
+              allowed_mime_types: ["image/webp"],
+            }),
+            signal: AbortSignal.timeout(10000),
+          },
+        );
+        if (!created.ok && created.status !== 409)
+          throw Error("storage-unavailable");
+      } else if (!bucket.ok) throw Error("storage-unavailable");
+      else if (!(await bucket.json()).public)
+        return reply(
+          {
+            error:
+              "The event-logos bucket is private. Make only that logo bucket public in Supabase before uploading.",
+          },
+          422,
+        );
+      const key = id + "/" + crypto.randomUUID() + ".webp";
+      const uploaded = await transport(
+        new URL("/storage/v1/object/event-logos/" + key, projectUrl),
+        {
+          method: "POST",
+          headers: {
+            ...headers,
+            "Content-Type": "image/webp",
+            "cache-control": "max-age=31536000",
+            "x-upsert": "false",
+          },
+          body: bytes,
+          signal: AbortSignal.timeout(15000),
+        },
+      );
+      if (!uploaded.ok) throw Error("storage-unavailable");
+      return reply({
+        logoURL: new URL(
+          "/storage/v1/object/public/event-logos/" + key,
+          projectUrl,
+        ).href,
+        bytes: bytes.length,
+      });
+    }
     if (action === "list") {
       const params = {
         order: "updated_at.desc,id.asc",
@@ -242,11 +341,7 @@ export async function catalogueGateway(
       if (search) params.name = "ilike.*" + search + "*";
       const rows = await rest("trix_events?" + query(params));
       return reply({
-        events: rows.slice(0, 50).map((r) => ({
-          ...publicEvent(r),
-          status: r.status,
-          revision: r.revision,
-        })),
+        events: rows.slice(0, 50).map(managedEvent),
         hasMore: rows.length > 50,
       });
     }
@@ -299,11 +394,7 @@ export async function catalogueGateway(
         p_record: row,
         p_revision: Math.max(0, Math.floor(Number(input.revision) || 0)),
       });
-      return {
-        ...publicEvent(saved),
-        status: saved.status,
-        revision: saved.revision,
-      };
+      return managedEvent(saved);
     }
     if (action === "save") return reply({ event: await save(body.event) });
     if (action === "import") {

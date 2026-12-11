@@ -1,5 +1,6 @@
 "use client";
 import { EventAccountControls } from "./EventAccount";
+import { EventPicks, EventLogo } from "./EventPicks";
 import { EventShare } from "./EventShare";
 
 import dynamic from "next/dynamic";
@@ -26,6 +27,7 @@ import {
   MapPin,
   Search,
   Trophy,
+  Sparkles,
   Users,
   X,
 } from "lucide-react";
@@ -66,6 +68,7 @@ const views = [
   { id: "map", label: "Map", icon: Globe2 },
   { id: "calendar", label: "Calendar", icon: CalendarDays },
   { id: "categories", label: "Categories", icon: Layers3 },
+  { id: "picks", label: "3C Trix picks", icon: Sparkles },
 ] as const;
 type View = (typeof views)[number]["id"];
 const initialFilters = initialEventFilters;
@@ -174,11 +177,21 @@ export function EventsDirectory({
     () => withEventRatings(catalogueData, summaries),
     [catalogueData, summaries],
   );
+  const viewsNav = useRef<HTMLElement>(null);
   const [view, setView] = useState<View>("ranking"),
     [filters, setFilters] = useState(initialFilters),
     [sort, setSort] = useState("reach"),
     [page, setPage] = useState(0),
     [advanced, setAdvanced] = useState(false);
+  useEffect(() => {
+    const nav = viewsNav.current,
+      item = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !item || nav.scrollWidth <= nav.clientWidth) return;
+    const n = nav.getBoundingClientRect(),
+      r = item.getBoundingClientRect();
+    if (r.left < n.left) nav.scrollLeft += r.left - n.left - 8;
+    else if (r.right > n.right) nav.scrollLeft += r.right - n.right + 8;
+  }, [view]);
   const [selected, setSelected] = useState<string | null>(null),
     [today, setToday] = useState(todayISO()),
     [method, setMethod] = useState(false),
@@ -453,7 +466,10 @@ export function EventsDirectory({
       {index !== undefined && (
         <span className="ev-rank">{String(index + 1).padStart(2, "0")}</span>
       )}
-      <span className="ev-event-cell">
+      <span
+        className={e.logoURL ? "ev-event-cell ev-has-logo" : "ev-event-cell"}
+      >
+        <EventLogo event={e} />
         <span>
           <strong>{e.name}</strong>
           <small>
@@ -522,7 +538,7 @@ export function EventsDirectory({
       </header>
       <aside className="ev-sidebar">
         <div className="ev-nav-label">DISCOVER</div>
-        <nav aria-label="Event views">
+        <nav aria-label="Event views" ref={viewsNav}>
           {views.map((v) => (
             <button
               type="button"
@@ -574,18 +590,20 @@ export function EventsDirectory({
           </div>
           <div>
             <div className="ev-eyebrow">
-              <span /> THE EVENTS INDEX
+              <span /> {view === "picks" ? "FROM 3C TRIX" : "THE EVENTS INDEX"}
             </div>
             <h1>
               <span className="ev-hero-heading-full">
                 Find your next <em>big idea.</em>
               </span>
               <span className="ev-compact-heading">
-                {view === "map"
-                  ? "Explore the world"
-                  : view === "calendar"
-                    ? "Plan your week"
-                    : "Explore by topic"}
+                {view === "picks"
+                  ? "3C Trix picks"
+                  : view === "map"
+                    ? "Explore the world"
+                    : view === "calendar"
+                      ? "Plan your week"
+                      : "Explore by topic"}
               </span>
             </h1>
             <p>
@@ -655,596 +673,632 @@ export function EventsDirectory({
             </Link>
           </div>
         )}
-        <div className="ev-toolbar">
-          <label className="ev-search">
-            <Search size={18} aria-hidden />
-            <span className="sr-only">Search events</span>
-            <input
-              type="search"
-              value={filters.search}
-              placeholder="Search events, cities, ideas…"
-              onChange={(e) => patch("search", e.target.value)}
-            />
-            <kbd>⌕</kbd>
-          </label>
-          <button
-            type="button"
-            onClick={() => setAdvanced(!advanced)}
-            aria-expanded={advanced}
-            className={advanced ? "ev-filter active" : "ev-filter"}
-          >
-            <ListFilter size={16} />
-            Filters{activeFilters && <i />}
-          </button>
-        </div>
-        {advanced && (
-          <div className="ev-filters">
-            <label>
-              Category
-              <select
-                aria-label="Category"
-                value={filters.category}
-                onChange={(e) => patch("category", e.target.value)}
-              >
-                <option value="">All categories</option>
-                {categories.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            </label>
-            <div className="ev-country-control">
-              <label htmlFor="ev-country">Country</label>
-              <input
-                type="search"
-                aria-label="Search countries"
-                placeholder="Find a country…"
-                value={countryQuery}
-                onChange={(e) => setCountryQuery(e.target.value)}
-              />
-              <select
-                id="ev-country"
-                aria-label="Country"
-                value={filters.country}
-                onChange={(e) => patch("country", e.target.value)}
-              >
-                <option value="">Everywhere</option>
-                {countries
-                  .filter(
-                    ([code, name]) =>
-                      code === filters.country ||
-                      name.toLowerCase().includes(countryQuery.toLowerCase()),
-                  )
-                  .map(([code, name]) => (
-                    <option value={code} key={code}>
-                      {name}
-                    </option>
-                  ))}
-              </select>
-            </div>
-            <label>
-              Region
-              <select
-                aria-label="Region"
-                value={filters.region || ""}
-                onChange={(e) => {
-                  patch("region", e.target.value);
-                  patch("country", "");
-                  setCountryQuery("");
-                }}
-              >
-                <option value="">All regions</option>
-                {[
-                  "Europe",
-                  "Americas",
-                  "Asia",
-                  "Africa",
-                  "Middle East",
-                  "Oceania",
-                ].map((r) => (
-                  <option key={r}>{r}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Listing review
-              <select
-                aria-label="Listing review"
-                value={filters.verification || ""}
-                onChange={(e) => patch("verification", e.target.value)}
-              >
-                <option value="">All listings</option>
-                <option value="reviewed">Source-checked listings</option>
-                <option value="needs-review">Awaiting source review</option>
-              </select>
-            </label>
-            <label>
-              When
-              <select
-                aria-label="When"
-                value={filters.period}
-                onChange={(e) => patch("period", e.target.value)}
-              >
-                <option value="upcoming">Upcoming & dates TBA</option>
-                <option value="">All dates</option>
-                <option value="tba">Dates to be announced</option>
-                <option value="provisional">Provisional dates</option>
-                <option value="unverified">Dates not verified</option>
-                {periods.map((p) => (
-                  <option key={p} value={p}>
-                    {new Intl.DateTimeFormat("en-GB", {
-                      month: "long",
-                      year: "numeric",
-                      timeZone: "UTC",
-                    }).format(new Date(p + "-01T12:00:00Z"))}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Format
-              <select
-                aria-label="Format"
-                value={filters.format}
-                onChange={(e) => patch("format", e.target.value)}
-              >
-                <option value="">Every format</option>
-                {["In person", "Hybrid", "Online", "To be confirmed"].map(
-                  (f) => (
-                    <option key={f}>{f}</option>
-                  ),
-                )}
-              </select>
-            </label>
-            <label className="ev-check">
-              <input
-                type="checkbox"
-                checked={filters.confirmed}
-                disabled={["tba", "provisional", "unverified"].includes(
-                  filters.period,
-                )}
-                onChange={(e) => patch("confirmed", e.target.checked)}
-              />
-              Confirmed dates only
-              {["tba", "provisional", "unverified"].includes(
-                filters.period,
-              ) && <small>Unavailable for this date-state filter.</small>}
-            </label>
-            {!loading && !error && (
-              <div className="ev-date-coverage" aria-label="Date coverage">
-                <span>Date coverage:</span>
-                {(
-                  ["confirmed", "provisional", "unverified", "tba"] as const
-                ).map((s) => (
-                  <button
-                    type="button"
-                    key={s}
-                    onClick={() => {
-                      if (s === "confirmed") {
-                        patch("period", "upcoming");
-                        patch("confirmed", true);
-                      } else patch("period", s);
-                    }}
-                  >
-                    {fullNumber(coverage[s])}{" "}
-                    {
-                      {
-                        confirmed: "confirmed",
-                        provisional: "provisional",
-                        unverified: "unverified",
-                        tba: "dates TBA",
-                      }[s]
-                    }
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-        <div className="ev-category-strip">
-          <button
-            type="button"
-            aria-pressed={!filters.category}
-            onClick={() => patch("category", "")}
-          >
-            All events
-          </button>
-          {categories.map((c) => (
-            <button
-              type="button"
-              key={c}
-              aria-pressed={filters.category === c}
-              onClick={() => patch("category", filters.category === c ? "" : c)}
-            >
-              <Category name={c} />
-            </button>
-          ))}
-        </div>
-        {loading ? (
-          <div className="ev-loading" role="status">
-            Loading the events index…
-            <div />
-            <div />
-            <div />
-          </div>
-        ) : error ? (
-          <div className="ev-empty" role="alert">
-            <p>{error}</p>
-            <button type="button" onClick={() => setAttempt((n) => n + 1)}>
-              Try again
-            </button>
-          </div>
+        {view === "picks" ? (
+          <EventPicks
+            events={baseEvents}
+            loading={loading}
+            error={error}
+            onRetry={() => setAttempt((n) => n + 1)}
+          />
         ) : (
           <>
-            <div className="ev-results-heading">
-              <h2>
-                {view === "ranking"
-                  ? "The events leaderboard"
-                  : view === "map"
-                    ? "A world of events"
-                    : view === "calendar"
-                      ? "Make room for what’s next"
-                      : "Follow your curiosity"}
-              </h2>
-              <span aria-live="polite">{eventCount(filtered.length)}</span>
-              {activeFilters && (
-                <button
-                  type="button"
-                  className="ev-clear"
-                  onClick={() => resetFilters()}
-                >
-                  Clear filters <X size={12} />
-                </button>
-              )}
-              {view === "ranking" && (
-                <label className="ev-sort">
-                  <ArrowDownUp size={13} />
-                  <span className="sr-only">Sort events</span>
+            <div className="ev-toolbar">
+              <label className="ev-search">
+                <Search size={18} aria-hidden />
+                <span className="sr-only">Search events</span>
+                <input
+                  type="search"
+                  value={filters.search}
+                  placeholder="Search events, cities, ideas…"
+                  onChange={(e) => patch("search", e.target.value)}
+                />
+                <kbd>⌕</kbd>
+              </label>
+              <button
+                type="button"
+                onClick={() => setAdvanced(!advanced)}
+                aria-expanded={advanced}
+                className={advanced ? "ev-filter active" : "ev-filter"}
+              >
+                <ListFilter size={16} />
+                Filters{activeFilters && <i />}
+              </button>
+            </div>
+            {advanced && (
+              <div className="ev-filters">
+                <label>
+                  Category
                   <select
-                    value={sort}
-                    onChange={(e) => {
-                      setPage(0);
-                      setSort(e.target.value);
-                    }}
+                    aria-label="Category"
+                    value={filters.category}
+                    onChange={(e) => patch("category", e.target.value)}
                   >
-                    <option value="reach">Event index</option>
-                    <option value="attendance">Previous attendance</option>
-                    <option value="date">Next date</option>
-                    <option value="name">A–Z</option>
+                    <option value="">All categories</option>
+                    {categories.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
                   </select>
                 </label>
-              )}
+                <div className="ev-country-control">
+                  <label htmlFor="ev-country">Country</label>
+                  <input
+                    type="search"
+                    aria-label="Search countries"
+                    placeholder="Find a country…"
+                    value={countryQuery}
+                    onChange={(e) => setCountryQuery(e.target.value)}
+                  />
+                  <select
+                    id="ev-country"
+                    aria-label="Country"
+                    value={filters.country}
+                    onChange={(e) => patch("country", e.target.value)}
+                  >
+                    <option value="">Everywhere</option>
+                    {countries
+                      .filter(
+                        ([code, name]) =>
+                          code === filters.country ||
+                          name
+                            .toLowerCase()
+                            .includes(countryQuery.toLowerCase()),
+                      )
+                      .map(([code, name]) => (
+                        <option value={code} key={code}>
+                          {name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+                <label>
+                  Region
+                  <select
+                    aria-label="Region"
+                    value={filters.region || ""}
+                    onChange={(e) => {
+                      patch("region", e.target.value);
+                      patch("country", "");
+                      setCountryQuery("");
+                    }}
+                  >
+                    <option value="">All regions</option>
+                    {[
+                      "Europe",
+                      "Americas",
+                      "Asia",
+                      "Africa",
+                      "Middle East",
+                      "Oceania",
+                    ].map((r) => (
+                      <option key={r}>{r}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Listing review
+                  <select
+                    aria-label="Listing review"
+                    value={filters.verification || ""}
+                    onChange={(e) => patch("verification", e.target.value)}
+                  >
+                    <option value="">All listings</option>
+                    <option value="reviewed">Source-checked listings</option>
+                    <option value="needs-review">Awaiting source review</option>
+                  </select>
+                </label>
+                <label>
+                  When
+                  <select
+                    aria-label="When"
+                    value={filters.period}
+                    onChange={(e) => patch("period", e.target.value)}
+                  >
+                    <option value="upcoming">Upcoming & dates TBA</option>
+                    <option value="">All dates</option>
+                    <option value="tba">Dates to be announced</option>
+                    <option value="provisional">Provisional dates</option>
+                    <option value="unverified">Dates not verified</option>
+                    {periods.map((p) => (
+                      <option key={p} value={p}>
+                        {new Intl.DateTimeFormat("en-GB", {
+                          month: "long",
+                          year: "numeric",
+                          timeZone: "UTC",
+                        }).format(new Date(p + "-01T12:00:00Z"))}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Format
+                  <select
+                    aria-label="Format"
+                    value={filters.format}
+                    onChange={(e) => patch("format", e.target.value)}
+                  >
+                    <option value="">Every format</option>
+                    {["In person", "Hybrid", "Online", "To be confirmed"].map(
+                      (f) => (
+                        <option key={f}>{f}</option>
+                      ),
+                    )}
+                  </select>
+                </label>
+                <label className="ev-check">
+                  <input
+                    type="checkbox"
+                    checked={filters.confirmed}
+                    disabled={["tba", "provisional", "unverified"].includes(
+                      filters.period,
+                    )}
+                    onChange={(e) => patch("confirmed", e.target.checked)}
+                  />
+                  Confirmed dates only
+                  {["tba", "provisional", "unverified"].includes(
+                    filters.period,
+                  ) && <small>Unavailable for this date-state filter.</small>}
+                </label>
+                {!loading && !error && (
+                  <div className="ev-date-coverage" aria-label="Date coverage">
+                    <span>Date coverage:</span>
+                    {(
+                      ["confirmed", "provisional", "unverified", "tba"] as const
+                    ).map((s) => (
+                      <button
+                        type="button"
+                        key={s}
+                        onClick={() => {
+                          if (s === "confirmed") {
+                            patch("period", "upcoming");
+                            patch("confirmed", true);
+                          } else patch("period", s);
+                        }}
+                      >
+                        {fullNumber(coverage[s])}{" "}
+                        {
+                          {
+                            confirmed: "confirmed",
+                            provisional: "provisional",
+                            unverified: "unverified",
+                            tba: "dates TBA",
+                          }[s]
+                        }
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="ev-category-strip">
+              <button
+                type="button"
+                aria-pressed={!filters.category}
+                onClick={() => patch("category", "")}
+              >
+                All events
+              </button>
+              {categories.map((c) => (
+                <button
+                  type="button"
+                  key={c}
+                  aria-pressed={filters.category === c}
+                  onClick={() =>
+                    patch("category", filters.category === c ? "" : c)
+                  }
+                >
+                  <Category name={c} />
+                </button>
+              ))}
             </div>
-            {!filtered.length ? (
-              <div className="ev-empty">
-                <Search size={25} />
-                <h3>No events found, yet.</h3>
-                <p>Try a different idea, city or filter.</p>
-                <button type="button" onClick={() => resetFilters()}>
-                  Reset filters
+            {loading ? (
+              <div className="ev-loading" role="status">
+                Loading the events index…
+                <div />
+                <div />
+                <div />
+              </div>
+            ) : error ? (
+              <div className="ev-empty" role="alert">
+                <p>{error}</p>
+                <button type="button" onClick={() => setAttempt((n) => n + 1)}>
+                  Try again
                 </button>
               </div>
             ) : (
               <>
-                {view === "ranking" && (
-                  <>
-                    <div
-                      className="ev-table"
-                      role="region"
-                      aria-label="Event ranking"
+                <div className="ev-results-heading">
+                  <h2>
+                    {view === "ranking"
+                      ? "The events leaderboard"
+                      : view === "map"
+                        ? "A world of events"
+                        : view === "calendar"
+                          ? "Make room for what’s next"
+                          : "Follow your curiosity"}
+                  </h2>
+                  <span aria-live="polite">{eventCount(filtered.length)}</span>
+                  {activeFilters && (
+                    <button
+                      type="button"
+                      className="ev-clear"
+                      onClick={() => resetFilters()}
                     >
-                      <div className="ev-table-head">
-                        <span>#</span>
-                        <span>Event</span>
-                        <span>Field</span>
-                        <span>Next edition</span>
-                        <span>
-                          {sort === "attendance"
-                            ? "Previous attendance"
-                            : "Data coverage"}
-                        </span>
-                        <span>Event index</span>
-                        <span />
-                      </div>
-                      {sorted
-                        .slice(page * 30, (page + 1) * 30)
-                        .map((e, i) => row(e, page * 30 + i))}
-                    </div>
-                    <div className="ev-pagination">
-                      <span>
-                        {page * 30 + 1}–
-                        {Math.min((page + 1) * 30, filtered.length)} of{" "}
-                        {fullNumber(filtered.length)}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label="Previous page"
-                        disabled={!page}
-                        onClick={() => setPage((p) => p - 1)}
-                      >
-                        <ChevronLeft size={17} />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Next page"
-                        disabled={(page + 1) * 30 >= filtered.length}
-                        onClick={() => setPage((p) => p + 1)}
-                      >
-                        <ChevronRight size={17} />
-                      </button>
-                    </div>
-                  </>
-                )}
-                {view === "map" && (
-                  <>
-                    <div className="ev-map-panel">
-                      <EventGlobe
-                        events={filtered}
-                        onPlace={setPlace}
-                        onEvent={openEvent}
-                        selectedPlace={place}
-                      />
-                      <div className="ev-map-caption">
-                        <span>
-                          <i />
-                          {fullNumber(
-                            filtered.filter((e) => e.coordinates).length,
-                          )}{" "}
-                          mapped{" "}
-                          {filtered.filter((e) => e.coordinates).length === 1
-                            ? "event"
-                            : "events"}
-                        </span>
-                        <p>
-                          Drag to explore · scroll or pinch to zoom · click a
-                          location
-                        </p>
-                      </div>
-                    </div>
-                    <div className="ev-map-list-heading">
-                      <h3>{place || "Explore a place"}</h3>
-                      {place ? (
-                        <button type="button" onClick={() => setPlace(null)}>
-                          Show all locations <X size={13} />
-                        </button>
-                      ) : (
-                        <span>
-                          City pins are approximate. Country reference points
-                          are labelled.
-                        </span>
-                      )}
-                    </div>
-                    <div className="ev-place-list">
-                      {mapEvents.slice(0, mapLimit).map((e) => (
-                        <button
-                          type="button"
-                          key={e.id}
-                          onClick={() => openEvent(e.id)}
-                        >
-                          <Category name={e.category} />
-                          <strong>{e.name}</strong>
-                          <span>
-                            {e.city || e.country} · {dateLabel(e)}
-                          </span>
-                          <ArrowUpRight size={15} />
-                        </button>
-                      ))}
-                    </div>
-                    {mapEvents.length > mapLimit && (
-                      <button
-                        type="button"
-                        className="ev-show-more"
-                        onClick={() => setMapLimit((n) => n + 60)}
-                      >
-                        Show more events ({mapEvents.length - mapLimit}{" "}
-                        remaining) <ArrowRight size={14} />
-                      </button>
-                    )}
-                    <p className="ev-footnote">
-                      {eventCount(
-                        filtered.filter((e) => !e.coordinates).length,
-                      )}{" "}
-                      without mapped coordinates · available in the ranking and
-                      calendar.
-                    </p>
-                  </>
-                )}
-                {view === "calendar" && (
-                  <>
-                    <WeeklyAgenda key={month} events={filtered} month={month} />
-                    <div className="ev-calendar-top">
-                      <h3>{monthTitle}</h3>
-                      <div>
-                        <button
-                          type="button"
-                          aria-label="Previous month"
-                          onClick={() => changeMonth(-1)}
-                        >
-                          <ChevronLeft size={18} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMonth(todayISO().slice(0, 7));
-                            setDay(null);
-                          }}
-                        >
-                          Today
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Next month"
-                          onClick={() => changeMonth(1)}
-                        >
-                          <ChevronRight size={18} />
-                        </button>
-                      </div>
-                      <label className="sr-only" htmlFor="ev-month">
-                        Jump to month
-                      </label>
-                      <input
-                        id="ev-month"
-                        type="month"
-                        value={month}
+                      Clear filters <X size={12} />
+                    </button>
+                  )}
+                  {view === "ranking" && (
+                    <label className="ev-sort">
+                      <ArrowDownUp size={13} />
+                      <span className="sr-only">Sort events</span>
+                      <select
+                        value={sort}
                         onChange={(e) => {
-                          if (e.target.value) {
-                            setMonth(e.target.value);
-                            setDay(null);
-                          }
-                        }}
-                      />
-                    </div>
-                    <div className="ev-calendar">
-                      {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(
-                        (d) => (
-                          <div className="ev-weekday" key={d}>
-                            {d}
-                          </div>
-                        ),
-                      )}
-                      {monthDays(month).map((date) => {
-                        const events = onDay(filtered, date);
-                        return (
-                          <div
-                            className={
-                              "ev-day" +
-                              (date.slice(0, 7) !== month ? " outside" : "") +
-                              (day === date ? " selected" : "") +
-                              (date === todayISO() ? " today" : "")
-                            }
-                            key={date}
-                          >
-                            <button
-                              type="button"
-                              className="ev-day-number"
-                              aria-label={`${date}, ${eventCount(events.length)}`}
-                              onClick={() => setDay(date)}
-                            >
-                              {Number(date.slice(8))}
-                            </button>
-                            {events.slice(0, 2).map((e) => (
-                              <button
-                                type="button"
-                                title={e.name}
-                                key={e.id}
-                                className={
-                                  "ev-calendar-event " +
-                                  (e.dateStatus !== "confirmed"
-                                    ? "provisional"
-                                    : "")
-                                }
-                                style={{
-                                  borderColor: categoryColors[e.category],
-                                }}
-                                onClick={() => openEvent(e.id)}
-                              >
-                                {e.name}
-                              </button>
-                            ))}
-                            {events.length > 2 && (
-                              <button
-                                type="button"
-                                className="ev-more-day"
-                                aria-label={`View all ${events.length} events on ${date}`}
-                                onClick={() => setDay(date)}
-                              >
-                                +{events.length - 2} more
-                              </button>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                    <div className="ev-calendar-key">
-                      Solid border: confirmed dates <span /> Dashed border:
-                      dates need verification. Multi-day events appear on every
-                      day.
-                    </div>
-                    <div className="ev-calendar-undated">
-                      <h3>Still on the horizon</h3>
-                      <p>
-                        {eventCount(filtered.filter((e) => !e.start).length)}{" "}
-                        {filtered.filter((e) => !e.start).length === 1
-                          ? "has"
-                          : "have"}{" "}
-                        dates to be announced.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          patch("period", "tba");
-                          setView("ranking");
+                          setPage(0);
+                          setSort(e.target.value);
                         }}
                       >
-                        Explore events with dates TBA <ArrowRight size={15} />
-                      </button>
-                    </div>
-                  </>
-                )}
-                {view === "categories" && (
-                  <div className="ev-category-grid">
-                    {categories
-                      .filter(
-                        (c) => !filters.category || filters.category === c,
-                      )
-                      .map((c) => {
-                        const items = sortEvents(
-                          filtered.filter((e) => e.topics.includes(c)),
-                          "date",
-                        );
-                        return (
-                          <section
-                            key={c}
-                            style={
-                              {
-                                "--category-color": categoryColors[c],
-                              } as React.CSSProperties
-                            }
+                        <option value="reach">Event index</option>
+                        <option value="attendance">Previous attendance</option>
+                        <option value="date">Next date</option>
+                        <option value="name">A–Z</option>
+                      </select>
+                    </label>
+                  )}
+                </div>
+                {!filtered.length ? (
+                  <div className="ev-empty">
+                    <Search size={25} />
+                    <h3>No events found, yet.</h3>
+                    <p>Try a different idea, city or filter.</p>
+                    <button type="button" onClick={() => resetFilters()}>
+                      Reset filters
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {view === "ranking" && (
+                      <>
+                        <div
+                          className="ev-table"
+                          role="region"
+                          aria-label="Event ranking"
+                        >
+                          <div className="ev-table-head">
+                            <span>#</span>
+                            <span>Event</span>
+                            <span>Field</span>
+                            <span>Next edition</span>
+                            <span>
+                              {sort === "attendance"
+                                ? "Previous attendance"
+                                : "Data coverage"}
+                            </span>
+                            <span>Event index</span>
+                            <span />
+                          </div>
+                          {sorted
+                            .slice(page * 30, (page + 1) * 30)
+                            .map((e, i) => row(e, page * 30 + i))}
+                        </div>
+                        <div className="ev-pagination">
+                          <span>
+                            {page * 30 + 1}–
+                            {Math.min((page + 1) * 30, filtered.length)} of{" "}
+                            {fullNumber(filtered.length)}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label="Previous page"
+                            disabled={!page}
+                            onClick={() => setPage((p) => p - 1)}
                           >
-                            <div className="ev-collection-head">
-                              <Category name={c} />
-                              <span>{eventCount(items.length)}</span>
-                            </div>
-                            <h3>
-                              {
-                                {
-                                  AI: "Intelligence, in the making.",
-                                  Crypto: "Beyond the next block.",
-                                  Tech: "What comes next.",
-                                  Fintech: "The future of money.",
-                                  Software: "Built by curious minds.",
-                                  Robotics: "Ideas in motion.",
-                                  Automation: "A smarter way forward.",
-                                }[c]
-                              }
-                            </h3>
-                            {items.slice(0, 4).map((e) => (
-                              <button
-                                type="button"
-                                key={e.id}
-                                onClick={() => openEvent(e.id)}
-                              >
-                                <strong>{e.name}</strong>
-                                <span>
-                                  {e.city || e.country} ·{" "}
-                                  {e.start ? e.start.slice(0, 7) : "Dates TBA"}
-                                </span>
-                                <ArrowUpRight size={15} />
-                              </button>
-                            ))}
+                            <ChevronLeft size={17} />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Next page"
+                            disabled={(page + 1) * 30 >= filtered.length}
+                            onClick={() => setPage((p) => p + 1)}
+                          >
+                            <ChevronRight size={17} />
+                          </button>
+                        </div>
+                      </>
+                    )}
+                    {view === "map" && (
+                      <>
+                        <div className="ev-map-panel">
+                          <EventGlobe
+                            events={filtered}
+                            onPlace={setPlace}
+                            onEvent={openEvent}
+                            selectedPlace={place}
+                          />
+                          <div className="ev-map-caption">
+                            <span>
+                              <i />
+                              {fullNumber(
+                                filtered.filter((e) => e.coordinates).length,
+                              )}{" "}
+                              mapped{" "}
+                              {filtered.filter((e) => e.coordinates).length ===
+                              1
+                                ? "event"
+                                : "events"}
+                            </span>
+                            <p>
+                              Drag to explore · scroll or pinch to zoom · click
+                              a location
+                            </p>
+                          </div>
+                        </div>
+                        <div className="ev-map-list-heading">
+                          <h3>{place || "Explore a place"}</h3>
+                          {place ? (
                             <button
                               type="button"
-                              className="ev-collection-all"
+                              onClick={() => setPlace(null)}
+                            >
+                              Show all locations <X size={13} />
+                            </button>
+                          ) : (
+                            <span>
+                              City pins are approximate. Country reference
+                              points are labelled.
+                            </span>
+                          )}
+                        </div>
+                        <div className="ev-place-list">
+                          {mapEvents.slice(0, mapLimit).map((e) => (
+                            <button
+                              type="button"
+                              key={e.id}
+                              onClick={() => openEvent(e.id)}
+                            >
+                              <Category name={e.category} />
+                              <strong>{e.name}</strong>
+                              <span>
+                                {e.city || e.country} · {dateLabel(e)}
+                              </span>
+                              <ArrowUpRight size={15} />
+                            </button>
+                          ))}
+                        </div>
+                        {mapEvents.length > mapLimit && (
+                          <button
+                            type="button"
+                            className="ev-show-more"
+                            onClick={() => setMapLimit((n) => n + 60)}
+                          >
+                            Show more events ({mapEvents.length - mapLimit}{" "}
+                            remaining) <ArrowRight size={14} />
+                          </button>
+                        )}
+                        <p className="ev-footnote">
+                          {eventCount(
+                            filtered.filter((e) => !e.coordinates).length,
+                          )}{" "}
+                          without mapped coordinates · available in the ranking
+                          and calendar.
+                        </p>
+                      </>
+                    )}
+                    {view === "calendar" && (
+                      <>
+                        <WeeklyAgenda
+                          key={month}
+                          events={filtered}
+                          month={month}
+                        />
+                        <div className="ev-calendar-top">
+                          <h3>{monthTitle}</h3>
+                          <div>
+                            <button
+                              type="button"
+                              aria-label="Previous month"
+                              onClick={() => changeMonth(-1)}
+                            >
+                              <ChevronLeft size={18} />
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => {
-                                patch("category", c);
-                                setView("ranking");
+                                setMonth(todayISO().slice(0, 7));
+                                setDay(null);
                               }}
                             >
-                              Explore {c} <ArrowRight size={15} />
+                              Today
                             </button>
-                          </section>
-                        );
-                      })}
-                  </div>
+                            <button
+                              type="button"
+                              aria-label="Next month"
+                              onClick={() => changeMonth(1)}
+                            >
+                              <ChevronRight size={18} />
+                            </button>
+                          </div>
+                          <label className="sr-only" htmlFor="ev-month">
+                            Jump to month
+                          </label>
+                          <input
+                            id="ev-month"
+                            type="month"
+                            value={month}
+                            onChange={(e) => {
+                              if (e.target.value) {
+                                setMonth(e.target.value);
+                                setDay(null);
+                              }
+                            }}
+                          />
+                        </div>
+                        <div className="ev-calendar">
+                          {[
+                            "Mon",
+                            "Tue",
+                            "Wed",
+                            "Thu",
+                            "Fri",
+                            "Sat",
+                            "Sun",
+                          ].map((d) => (
+                            <div className="ev-weekday" key={d}>
+                              {d}
+                            </div>
+                          ))}
+                          {monthDays(month).map((date) => {
+                            const events = onDay(filtered, date);
+                            return (
+                              <div
+                                className={
+                                  "ev-day" +
+                                  (date.slice(0, 7) !== month
+                                    ? " outside"
+                                    : "") +
+                                  (day === date ? " selected" : "") +
+                                  (date === todayISO() ? " today" : "")
+                                }
+                                key={date}
+                              >
+                                <button
+                                  type="button"
+                                  className="ev-day-number"
+                                  aria-label={`${date}, ${eventCount(events.length)}`}
+                                  onClick={() => setDay(date)}
+                                >
+                                  {Number(date.slice(8))}
+                                </button>
+                                {events.slice(0, 2).map((e) => (
+                                  <button
+                                    type="button"
+                                    title={e.name}
+                                    key={e.id}
+                                    className={
+                                      "ev-calendar-event " +
+                                      (e.dateStatus !== "confirmed"
+                                        ? "provisional"
+                                        : "")
+                                    }
+                                    style={{
+                                      borderColor: categoryColors[e.category],
+                                    }}
+                                    onClick={() => openEvent(e.id)}
+                                  >
+                                    {e.name}
+                                  </button>
+                                ))}
+                                {events.length > 2 && (
+                                  <button
+                                    type="button"
+                                    className="ev-more-day"
+                                    aria-label={`View all ${events.length} events on ${date}`}
+                                    onClick={() => setDay(date)}
+                                  >
+                                    +{events.length - 2} more
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <div className="ev-calendar-key">
+                          Solid border: confirmed dates <span /> Dashed border:
+                          dates need verification. Multi-day events appear on
+                          every day.
+                        </div>
+                        <div className="ev-calendar-undated">
+                          <h3>Still on the horizon</h3>
+                          <p>
+                            {eventCount(
+                              filtered.filter((e) => !e.start).length,
+                            )}{" "}
+                            {filtered.filter((e) => !e.start).length === 1
+                              ? "has"
+                              : "have"}{" "}
+                            dates to be announced.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              patch("period", "tba");
+                              setView("ranking");
+                            }}
+                          >
+                            Explore events with dates TBA{" "}
+                            <ArrowRight size={15} />
+                          </button>
+                        </div>
+                      </>
+                    )}
+                    {view === "categories" && (
+                      <div className="ev-category-grid">
+                        {categories
+                          .filter(
+                            (c) => !filters.category || filters.category === c,
+                          )
+                          .map((c) => {
+                            const items = sortEvents(
+                              filtered.filter((e) => e.topics.includes(c)),
+                              "date",
+                            );
+                            return (
+                              <section
+                                key={c}
+                                style={
+                                  {
+                                    "--category-color": categoryColors[c],
+                                  } as React.CSSProperties
+                                }
+                              >
+                                <div className="ev-collection-head">
+                                  <Category name={c} />
+                                  <span>{eventCount(items.length)}</span>
+                                </div>
+                                <h3>
+                                  {
+                                    {
+                                      AI: "Intelligence, in the making.",
+                                      Crypto: "Beyond the next block.",
+                                      Tech: "What comes next.",
+                                      Fintech: "The future of money.",
+                                      Software: "Built by curious minds.",
+                                      Robotics: "Ideas in motion.",
+                                      Automation: "A smarter way forward.",
+                                    }[c]
+                                  }
+                                </h3>
+                                {items.slice(0, 4).map((e) => (
+                                  <button
+                                    type="button"
+                                    key={e.id}
+                                    onClick={() => openEvent(e.id)}
+                                  >
+                                    <strong>{e.name}</strong>
+                                    <span>
+                                      {e.city || e.country} ·{" "}
+                                      {e.start
+                                        ? e.start.slice(0, 7)
+                                        : "Dates TBA"}
+                                    </span>
+                                    <ArrowUpRight size={15} />
+                                  </button>
+                                ))}
+                                <button
+                                  type="button"
+                                  className="ev-collection-all"
+                                  onClick={() => {
+                                    patch("category", c);
+                                    setView("ranking");
+                                  }}
+                                >
+                                  Explore {c} <ArrowRight size={15} />
+                                </button>
+                              </section>
+                            );
+                          })}
+                      </div>
+                    )}
+                  </>
                 )}
               </>
             )}

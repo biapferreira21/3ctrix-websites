@@ -47,6 +47,19 @@ export type DirectoryEvent = {
   slug?: string;
   updatedAt?: string;
   contentVersion?: number;
+  logoURL?: string;
+  postURL?: string;
+  editorial?: {
+    enabled: boolean;
+    ambassador: boolean;
+    note: string;
+    code: string;
+    benefit: string;
+    ticketURL: string;
+    postURL: string;
+    expiresOn: string;
+    order: number;
+  };
   region?: string;
   reviewStatus?: "reviewed" | "needs-review";
   sharedSeriesWith?: string;

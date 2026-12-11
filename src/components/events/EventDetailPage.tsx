@@ -6,6 +6,7 @@ import {
   CalendarDownload,
   EventPracticalDetails,
 } from "./EventPracticalDetails";
+import { EventPickOffer } from "./EventPicks";
 import { EventRatings } from "./EventRatings";
 import { EventShare } from "./EventShare";
 import { SaveEventButton } from "./EventPlans";
@@ -133,6 +134,11 @@ export function EventDetailPage({
             Official website <ArrowUpRight size={14} aria-hidden />
           </a>
         )}
+        {event.postURL && (
+          <a href={event.postURL}>
+            Read our post <ArrowUpRight size={14} />
+          </a>
+        )}
         <SaveEventButton eventId={event.id} />
         <EventShare
           url={"https://3ctrix.com" + eventPath(event)}
@@ -141,6 +147,7 @@ export function EventDetailPage({
           text={"Shall we explore " + event.name + " together?"}
         />
       </div>
+      <EventPickOffer event={event} />
       <EventPracticalDetails event={event} />
       <EventRatings event={event} onSummary={setRating} />
       <details className="ev-source-details ev-index-details">

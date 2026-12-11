@@ -23,9 +23,13 @@ export async function managementRequest(request: Request, env: PlatformEnv) {
         session.headers,
       );
     const body = await readPlatformBody(request, 1048576);
-    if (!["access", "list", "save", "import"].includes(String(body.action)))
+    if (
+      !["access", "list", "save", "import", "uploadLogo"].includes(
+        String(body.action),
+      )
+    )
       return platformReply({ error: "Unknown action." }, 422, session.headers);
-    if (["save", "import"].includes(String(body.action)))
+    if (["save", "import", "uploadLogo"].includes(String(body.action)))
       await requestLimit(request, env, "event-management", 1000);
     const result = await platformDB(
       env,
