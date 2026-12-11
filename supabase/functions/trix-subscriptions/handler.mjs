@@ -1,5 +1,6 @@
 import { accountGateway } from "./accounts.mjs";
 import { catalogueGateway } from "./catalogue.mjs";
+import { analyticsGateway } from "./analytics.mjs";
 // Server-to-server access is limited to subscription/rating tables and named
 // rating RPCs. No CORS,
 // browser sessions, event catalogue, arbitrary URLs, or general database proxy.
@@ -92,6 +93,8 @@ export function createSubscriptionGateway({
         difference |= actual[i] ^ expected[i];
       if (difference) return fail(401);
       const incoming = new URL(request.url);
+      const analytics = incoming.pathname.match(/\/trix-subscriptions\/analytics\/(collect|report|prune)$/);
+      if (analytics) return analyticsGateway(request, analytics[1], { projectUrl, projectKey, transport });
       const catalogue = incoming.pathname.match(
         /\/trix-subscriptions\/(catalogue(?:\/(?:manage|seed))?)$/,
       );

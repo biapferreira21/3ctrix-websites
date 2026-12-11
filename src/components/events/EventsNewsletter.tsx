@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { trackSiteAction } from "@/lib/site-analytics.client";
 export function EventsNewsletter() {
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
@@ -35,6 +36,7 @@ export function EventsNewsletter() {
               }),
               data = await r.json();
             if (!r.ok) throw Error(data.error || "Please try again.");
+            trackSiteAction("newsletter");
             setError(false);
             setMessage(data.message);
           } catch (e) {

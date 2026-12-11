@@ -745,5 +745,10 @@ export function EventManagementLink() {
       active = false;
     };
   }, [user]);
-  return allowed ? <Link href="/events/manage">Manage events</Link> : null;
+  return allowed ? (
+    <>
+      <Link href="/events/manage">Manage events</Link>
+      <Link href="/events/analytics">Analytics</Link>
+    </>
+  ) : null;
 }

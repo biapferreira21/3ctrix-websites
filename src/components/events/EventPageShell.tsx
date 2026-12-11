@@ -3,7 +3,13 @@ import { EventShare } from "./EventShare";
 import Link from "next/link";
 import { EventsNewsletter } from "./EventsNewsletter";
 import { Logo } from "@/components/ui/Logo";
-export function EventPageShell({ children }: { children: React.ReactNode }) {
+export function EventPageShell({
+  children,
+  newsletter = true,
+}: {
+  children: React.ReactNode;
+  newsletter?: boolean;
+}) {
   return (
     <div className="events-app ev-public-page">
       <header className="ev-header">
@@ -21,7 +27,7 @@ export function EventPageShell({ children }: { children: React.ReactNode }) {
       </header>
       <main id="content" className="ev-public-main">
         {children}
-        <EventsNewsletter />
+        {newsletter && <EventsNewsletter />}
       </main>
       <footer className="ev-footer">
         <Link href="/events">Explore all events</Link>

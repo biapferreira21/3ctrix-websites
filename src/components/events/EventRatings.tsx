@@ -1,4 +1,5 @@
 "use client";
+import { trackSiteAction } from "@/lib/site-analytics.client";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
 import {
@@ -102,6 +103,7 @@ export function EventRatings({
       });
       const data = await response.json();
       if (!response.ok) throw Error(data.error || "Please try again.");
+      if (!remove) trackSiteAction("rating", { eventId: event.id });
       apply(data);
       setError(false);
       setMessage(remove ? "Rating removed." : "Ratings saved. Thank you!");

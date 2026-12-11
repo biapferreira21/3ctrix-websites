@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { trackSiteAction } from "@/lib/site-analytics.client";
 import { Share2, Copy, MessageCircle, Mail, X } from "lucide-react";
 export function EventShare({
   url,
@@ -21,6 +22,7 @@ export function EventShare({
     if (navigator.share) {
       try {
         await navigator.share({ title, text, url });
+        trackSiteAction("share", { value: "native" });
         return;
       } catch (e) {
         if ((e as Error).name === "AbortError") return;
@@ -31,6 +33,7 @@ export function EventShare({
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
+      trackSiteAction("share", { value: "copy" });
       setMessage("Link copied");
     } catch {
       setMessage("Copy this link: " + url);
@@ -58,6 +61,7 @@ export function EventShare({
           </button>
           <a
             href={"https://wa.me/?text=" + encodeURIComponent(text + " " + url)}
+            onClick={() => trackSiteAction("share", { value: "WhatsApp" })}
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -65,6 +69,7 @@ export function EventShare({
             WhatsApp
           </a>
           <a
+            onClick={() => trackSiteAction("share", { value: "email" })}
             href={
               "mailto:?" +
               new URLSearchParams({ subject: title, body: text + "\n\n" + url })

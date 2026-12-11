@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import Link from "next/link";
+import { trackSiteAction } from "@/lib/site-analytics.client";
 import dynamic from "next/dynamic";
 const EventManagementLink = dynamic(
   () => import("./EventManager").then((m) => m.EventManagementLink),
@@ -153,6 +154,7 @@ function AccountDialog({
       });
       const data = await r.json();
       if (!r.ok) throw Error(data.error || "Please try again.");
+      if (mode === "signup") trackSiteAction("signup");
       setError(false);
       setMessage(data.message || "");
       if ("user" in data) setUser(data.user);

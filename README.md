@@ -182,7 +182,7 @@ At small widths the hero becomes compact outside the ranking, the view navigatio
 
 Public correction, submission and organiser update controls are removed. The newsletter uses the same private Supabase/email confirmation mechanism as date alerts, with reserved subscription ID `__newsletter`. Newsletter forms use POST with a native HTML fallback, so subscribers are never sent to raw JSON when JavaScript is unavailable. Email-link forms specify their action in both the target URL and a hidden field; confirmation is idempotent and repeated confirmation cannot reactivate a delivered date alert. Confirmation pages use a same-origin referrer policy: Chromium otherwise sends `Origin: null` on native form POSTs under `no-referrer`, causing the origin check to reject valid confirmations. Browser navigation errors return styled HTML. JSON requests keep JSON responses. The date-alert cron does not send newsletter campaigns. Three English editorial drafts and a preview generator are documented in `content/newsletters/README.md`. They are prepared for review, not scheduled or sent. Tests mock all email delivery.
 
-Anonymous website clicks, calendar actions and empty-result searches are sent to `/api/events/metrics` and stored in the existing `EVENTS_STORE` namespace. Each action gets an immutable, independent `metric:YYYY-MM-DD:action:UUID` record with a 30-day TTL; concurrent actions do not overwrite a shared counter. There are no cookies, persistent visitor IDs, IP addresses or user-agent strings in these records. Obvious email addresses, phone numbers and URLs in query text are redacted; Do Not Track disables client measurement and is respected by the endpoint.
+Website analytics now uses `/api/analytics` and private Supabase storage, described below. The legacy `/api/events/metrics` endpoint remains compatible with cached older clients: each immutable `metric:YYYY-MM-DD:action:UUID` record expires after its original 30-day TTL. The legacy report command below reads only those older records.
 
 Use the existing authorised Wrangler connection to obtain a daily report (UTC), including website/calendar totals by event and empty-result queries:
 
@@ -218,7 +218,7 @@ The explorer front page adds the same lilac/mint/gold/rose accents as the rating
 
 `tests/memberPlatform.test.mjs` covers account confirmation, private session refresh, account-owned reviews, recovery, private plan isolation and revocable snapshots. `tests/memberAccounts.browser.mjs` uses real Supabase with synthetic accounts and mocked email delivery, exercises mobile/desktop flows, and writes a precise test-account cleanup query. Run it with the private server environment as documented in `supabase/README.md`.
 
-PostHog or another analytics provider is a future step; no new analytics SDK or account-identification tracking is installed in this release.
+First-party analytics is active, with no external provider SDK or account-identification tracking. The owner dashboard is at `/events/analytics` and linked from the owner's account.
 
 
 ## Current live event catalogue (Supabase)
@@ -316,3 +316,35 @@ trimmed. Existing artwork and all 603 previous links are preserved. Identical
 assets are reused, requests stay on the first-party immutable cache, and native
 lazy loading plus the 30-row pagination keeps each page's image requests bounded.
 This batch changes only `data.logoURL`; event content and index values stay intact.
+
+## Private website analytics
+
+`/events/analytics` shows UTC daily visitor estimates and page views, popular
+pages/events, referrer domains, countries, device categories, searches (including
+empty results), directory views, filters, website/calendar clicks, event saves,
+ratings, shares and newsletter/sign-up requests. Requests are labelled separately
+from confirmed subscriptions/accounts. Reports require the existing confirmed
+owner allowlist, checked again by the database; regular membership grants no
+analytics access. The dashboard has Today/7/30/90-day ranges and no sample data.
+
+The small root client batches up to 20 actions and uses a first-party keepalive
+request with credentials omitted. It creates no analytics cookie or browser
+storage and sends no account fields, full referrer URLs or URL query parameters.
+Private account/management/analytics/plan routes are excluded. Both client and
+server respect DNT/GPC; obvious bots are ignored. Search text is redacted before
+sending and again on the server. An independent server-only
+`SITE_ANALYTICS_SECRET` keys a daily UTC HMAC of the request IP and browser string;
+only the hash is saved. These are daily estimates, not deduplicated people across
+days/devices. The exact raw IP/browser string is never stored in analytics.
+
+`trix_site_analytics` has RLS with no browser grants. The scoped Supabase gateway
+allows only collection, pruning and an authenticated owner report. UUID action
+keys deduplicate repeats; aggregates use an indexed timestamp range. The existing
+daily Worker cron prunes rows older than 90 days. Tracking starts with this
+release and does not invent historical traffic. No mail campaign is sent.
+
+Validation: `node --experimental-strip-types --test tests/siteAnalytics.test.mjs`,
+`tests/siteAnalytics.schema.sql` (transaction/rollback), and
+`EVENTS_TEST_URL=http://127.0.0.1:3000 node tests/siteAnalytics.browser.mjs`.
+The browser fixture mocks reports and account state; its numeric examples never
+enter the production database. It intercepts all measurement requests.

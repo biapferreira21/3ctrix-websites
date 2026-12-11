@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./fonts.css";
 import "./globals.css";
 import { siteConfig } from "@/config/site";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.siteUrl),
@@ -68,6 +69,7 @@ export default function RootLayout({
           Skip to main content
         </a>
         {children}
+        <SiteAnalytics />
       </body>
     </html>
   );

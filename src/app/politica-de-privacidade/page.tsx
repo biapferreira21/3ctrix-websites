@@ -88,13 +88,26 @@ export default function PrivacyPolicyPage() {
       </Section>
       <Section title="7. Cookies and analytics">
         <p>
-          The events directory uses first-party, cookie-free measurement of
-          event-website clicks, calendar actions and searches that return no
-          results. It does not create persistent visitor identifiers. Obvious
-          email addresses, phone numbers and URLs are redacted from search text.
-          The directory respects the browser’s Do Not Track preference. These
-          anonymous action records are hosted by Cloudflare and expire after 30
-          days.
+          We use first-party, cookie-free analytics to understand page visits,
+          searches, directory views, filters, event-website and calendar clicks,
+          saves, ratings, sharing and subscription requests. Analytics does not
+          receive your account name, email, password or private plan links.
+          Private account and management pages are excluded. Obvious email
+          addresses, phone numbers and URLs are redacted from search text.
+        </p>
+        <p>
+          Cloudflare processes the request IP address and browser information
+          to create a keyed daily visitor estimate. The key input changes each
+          UTC day; raw IP addresses and browser strings are not saved in the
+          analytics database. Counts are approximate and do not identify a
+          person across days. We store the page path without query parameters,
+          referrer domain, device category and country. Do Not Track and Global
+          Privacy Control disable measurement. Records are private to the
+          studio owner, stored in Supabase in Frankfurt and deleted after 90
+          days by a daily retention task. Earlier anonymous click records in
+          Cloudflare expire after their original 30-day period. We do not use
+          analytics cookies, browser storage, advertising trackers or session
+          recordings.
         </p>
       </Section>
       <Section title="8. Accounts, ratings and event plans">

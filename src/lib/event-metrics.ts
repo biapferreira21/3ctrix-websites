@@ -12,7 +12,7 @@ export async function metricRequest(request: Request, env: EventMetricsEnv) {
     new Response(null, { status, headers: { "Cache-Control": "no-store" } });
   if (request.headers.get("Origin") !== new URL(request.url).origin)
     return reply(403);
-  if (request.headers.get("DNT") === "1") return reply(204);
+  if (request.headers.get("DNT") === "1" || request.headers.get("Sec-GPC") === "1") return reply(204);
   if (!env.EVENTS_STORE) return reply(503);
   const body = await request.text();
   if (body.length > 1000) return reply(413);

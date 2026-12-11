@@ -12,6 +12,7 @@ import { useEventRatings } from "./useEventRatings";
 import { withEventRatings } from "@/lib/event-ratings";
 import { WeeklyAgenda } from "./WeeklyAgenda";
 import { trackEventAction } from "@/lib/events-tracking";
+import { trackSiteAction } from "@/lib/site-analytics.client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownUp,
@@ -337,6 +338,8 @@ export function EventsDirectory({
     requestAnimationFrame(() => opener.current?.focus());
   };
   const patch = (key: keyof EventFilters, value: string | boolean) => {
+    if (key !== "search")
+      trackSiteAction("filter", { key, value: String(value) });
     setPage(0);
     setFilters((f) =>
       coherentFilters({
@@ -389,14 +392,21 @@ export function EventsDirectory({
       );
   }, [loading, filtered.length]);
   useEffect(() => {
-    if (loading || error || filtered.length || filters.search.trim().length < 2)
+    if (loading || error || !urlReady || filters.search.trim().length < 2)
       return;
-    const timer = setTimeout(
-      () => trackEventAction("search_empty", "", filters.search),
-      800,
-    );
+    const timer = setTimeout(() => {
+      trackSiteAction("search", {
+        query: filters.search,
+        results: filtered.length,
+      });
+      if (!filtered.length)
+        trackEventAction("search_empty", "", filters.search);
+    }, 800);
     return () => clearTimeout(timer);
-  }, [loading, error, filtered.length, filters.search]);
+  }, [loading, error, filtered.length, filters.search, urlReady]);
+  useEffect(() => {
+    if (urlReady) trackSiteAction("view", { value: view });
+  }, [view, urlReady]);
   const mapEvents = place
     ? filtered.filter(
         (e) =>
@@ -935,6 +945,7 @@ export function EventsDirectory({
                         onChange={(e) => {
                           setPage(0);
                           setSort(e.target.value);
+                          trackSiteAction("sort", { value: e.target.value });
                         }}
                       >
                         <option value="reach">Event index</option>

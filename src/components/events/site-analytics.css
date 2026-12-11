@@ -1,0 +1,243 @@
+.sa-dashboard {
+  max-width: 1200px;
+  margin: auto;
+  padding: 24px 0 60px;
+  color: #26352c;
+  font-size: 14px;
+}
+.sa-back,
+.sa-kicker {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.sa-back {
+  margin-bottom: 28px;
+  font-size: 13px;
+}
+.sa-heading {
+  display: flex;
+  gap: 24px;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 28px;
+}
+.sa-kicker {
+  color: #665285;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+.sa-heading h1 {
+  font-size: clamp(26px, 3vw, 40px);
+  line-height: 1.16;
+  margin: 12px 0;
+  max-width: 700px;
+}
+.sa-heading p,
+.sa-muted,
+.sa-note {
+  color: #596154;
+}
+.sa-controls {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.sa-controls label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.sa-controls select,
+.sa-controls button {
+  border: 1px solid #d6dacd;
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-height: 44px;
+  background: #fff;
+}
+.sa-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.sa-stat {
+  display: grid;
+  gap: 14px;
+  border: 1px solid #dbdbce;
+  border-radius: 15px;
+  padding: 20px;
+  background: #ede7f8;
+}
+.sa-stat:nth-child(2n) {
+  background: #e4eddf;
+}
+.sa-stat:nth-child(3n) {
+  background: #f6ebcc;
+}
+.sa-stat strong {
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1;
+}
+.sa-stat span {
+  font-size: 13px;
+}
+.sa-note {
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 16px 0 28px;
+}
+.sa-panel {
+  min-width: 0;
+  border: 1px solid #dedfd4;
+  border-radius: 16px;
+  background: #fcfbf7;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+.sa-panel h2 {
+  font-size: 18px;
+  font-weight: 500;
+  margin: 0 0 20px;
+}
+.sa-panel p {
+  margin: 12px 0;
+}
+.sa-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.sa-grid .sa-panel {
+  margin-bottom: 0;
+}
+.sa-grid + .sa-panel,
+.sa-panel + .sa-grid {
+  margin-top: 20px;
+}
+.sa-bars {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 16px;
+}
+.sa-bars li > div:first-child {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin-bottom: 7px;
+}
+.sa-bars span {
+  overflow-wrap: anywhere;
+}
+.sa-bars b {
+  font-weight: 500;
+}
+.sa-bar {
+  height: 5px;
+  background: #e9ecdf;
+  border-radius: 9px;
+}
+.sa-bar i {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  background: #61917a;
+  border-radius: 9px;
+}
+.sa-traffic svg {
+  width: 100%;
+  height: auto;
+  min-height: 130px;
+}
+.sa-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4f886e;
+  margin-right: 4px;
+}
+.sa-purple {
+  background: #aa95d5;
+  margin-left: 12px;
+}
+.sa-chart-dates {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #596154;
+}
+.sa-table-wrap {
+  overflow-x: auto;
+}
+.sa-panel table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+.sa-panel th,
+.sa-panel td {
+  padding: 13px 10px;
+  border-bottom: 1px solid #e3e5db;
+}
+.sa-panel th {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.sa-panel td:first-child {
+  min-width: 150px;
+  overflow-wrap: anywhere;
+}
+.sa-panel a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sa-error {
+  color: #922e35;
+  padding: 16px;
+  border: 1px solid #dab6b9;
+  border-radius: 10px;
+}
+.sa-empty {
+  padding: 18px;
+  background: #f5ebcc;
+  border-radius: 12px;
+}
+@media (max-width: 700px) {
+  .sa-heading {
+    flex-direction: column;
+  }
+  .sa-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sa-stat {
+    padding: 17px;
+  }
+  .sa-stat:last-child {
+    grid-column: 1/-1;
+  }
+  .sa-grid {
+    grid-template-columns: 1fr;
+  }
+  .sa-panel {
+    padding: 18px;
+  }
+  .sa-controls {
+    width: 100%;
+  }
+  .sa-controls label {
+    flex: 1;
+  }
+  .sa-controls select {
+    width: 100%;
+    min-width: 0;
+  }
+  .sa-note {
+    font-size: 13px;
+  }
+}

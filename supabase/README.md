@@ -120,7 +120,7 @@ NODE_USE_ENV_PROXY=1 EVENTS_TEST_URL=http://127.0.0.1:8788 node --env-file=/path
 
 The browser suite uses a local HTTP bridge for the real account/rating/plan handlers and mocks only Resend. It verifies native confirmation, real password login/recovery, profile persistence, cross-device ownership, eight criteria without year, 360px/desktop layout, private plans and revocation. Synthetic rating subjects are absent from the real catalogue. It signs test sessions out and writes `/tmp/3ctrix-members-browser-cleanup.sql` containing only exact synthetic-email cleanup predicates; execute that query through the authorised project connection after the run. Never replace the mocked mail transport with real recipients. Account/profile deletion cascades test ratings/plans.
 
-Future analytics: choose PostHog or an alternative separately. Useful events are account_created, email_confirmed, rating_saved, event_saved, plan_shared and plan_share_revoked. No new provider SDK, email export or account-identification analytics is active here.
+First-party site analytics is now available in the private owner dashboard, as documented below. No provider SDK, email export or account-identification analytics is active.
 
 ## Pending Auth users and profile creation
 
@@ -163,3 +163,23 @@ also use Supabase's Table Editor; use the dedicated management form for automati
 location matching, validation and import. Archive rather than deleting events so
 historical metadata remains available privately. Private reach inputs remain in
 Atlas and raw follower counts never enter public responses.
+
+## Private site analytics (11 December 2026)
+
+`20261211120624_private_site_analytics.sql` adds the private RLS-enabled
+`trix_site_analytics` table and service-only collection, report and retention RPCs.
+Browser roles have neither table nor function access. The report additionally
+checks `trix_event_admins`; its caller ID is derived from a confirmed Supabase Auth
+user by the existing authenticated gateway, never accepted from the browser.
+The gateway's `analytics/collect`, `analytics/report` and `analytics/prune` paths
+reuse its server authentication without exposing a project-wide key. The deployed
+function remains compatible with the existing catalogue/accounts/subscriptions.
+
+Only daily visitor HMACs, action IDs, sanitised paths/actions, bounded details,
+referrer domains, device categories and country codes are stored. No account IDs,
+contact details, raw IP addresses or user-agent strings enter this table. The
+Worker's separate `SITE_ANALYTICS_SECRET` is held only in server configuration.
+The daily cron calls the retention RPC to delete records older than 90 days.
+Reports contain aggregates only, with daily visitor estimates summed per range.
+The owner dashboard is `/events/analytics`. No third-party SDK, browser storage,
+email export or account-identification analytics is involved.

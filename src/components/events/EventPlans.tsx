@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Bookmark, Check, Trash2, Users } from "lucide-react";
 import { useEventAccount } from "./EventAccount";
 import { EventShare } from "./EventShare";
+import { trackSiteAction } from "@/lib/site-analytics.client";
 import { dateLabel, eventPath, type DirectoryEvent } from "@/lib/events";
 type PlanEvent = Pick<
   DirectoryEvent,
@@ -25,6 +26,7 @@ async function changePlan(action: string, eventId?: string): Promise<Plan> {
   });
   const data = await r.json();
   if (!r.ok) throw Error(data.error || "Please try again.");
+  if (action === "add") trackSiteAction("save", { eventId });
   window.dispatchEvent(new CustomEvent(planChanged, { detail: data }));
   return data;
 }
