@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Container } from "./ui/Container";
 import { withBasePath } from "@/config/deployment";
+import { websitePhotoSprite } from "@/config/website-media";
 
 export function Hero() {
   return (
@@ -100,11 +101,12 @@ export function Hero() {
                 <div className="grid min-h-[26rem] grid-rows-[1.1fr_.9fr] sm:min-h-[30rem]">
                   <div className="relative overflow-hidden">
                     <Image
-                      src={withBasePath("/business-photo-sprite.png")}
+                      src={withBasePath(websitePhotoSprite)}
                       alt=""
                       fill
                       sizes="(max-width: 1024px) 90vw, 580px"
                       className="object-cover object-left-top"
+                      unoptimized
                       priority
                     />
                     <div className="absolute inset-0 bg-gradient-to-r from-night/90 via-night/45 to-transparent" />

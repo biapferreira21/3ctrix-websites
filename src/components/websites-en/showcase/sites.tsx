@@ -128,7 +128,7 @@ function Photo({
         backgroundColor: from,
         backgroundImage:
           `linear-gradient(135deg, ${from}22, ${to}55), url("${withBasePath(
-            "/business-photo-sprite.png"
+            websitePhotoSprite
           )}")`,
         backgroundSize: "cover, 400% 200%",
         backgroundPosition: "center, var(--photo-x, 0%) var(--photo-y, 0%)",
@@ -516,3 +516,4 @@ export const sites: SiteEntry[] = [
   { label: "Imobiliária", Component: SiteImobiliaria },
 ];
 import { withBasePath } from "@/config/deployment";
+import { websitePhotoSprite } from "@/config/website-media";

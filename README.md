@@ -348,3 +348,17 @@ Validation: `node --experimental-strip-types --test tests/siteAnalytics.test.mjs
 `EVENTS_TEST_URL=http://127.0.0.1:3000 node tests/siteAnalytics.browser.mjs`.
 The browser fixture mocks reports and account state; its numeric examples never
 enter the production database. It intercepts all measurement requests.
+
+## Website prototype image efficiency
+
+The PT/EN website heroes and prototype backgrounds share one pre-encoded WebP
+sprite from `src/config/website-media.ts`. The original 1774 × 887 grid is kept,
+so every prototype retains its crop and layout. Quality 86 WebP reduces the
+2,523,229-byte PNG to 288,666 bytes (88.6% smaller). The hero intentionally uses
+`unoptimized`: its already-compressed URL is identical to the CSS backgrounds,
+so the browser downloads one shared asset rather than an image-transform variant
+plus the original sprite. The content-hashed path has a one-year immutable cache.
+
+Regenerate with `node scripts/optimise-website-sprite.mjs`. Keep the original PNG
+as source and existing hashed versions for compatibility with cached pages.
+The script does not run during builds or add a runtime image encoder.
