@@ -308,3 +308,11 @@ A second batch adds 500 more logos in index order, documented in
 images and logos that clearly identify another edition are excluded. When no
 suitable logo is available, the next eligible event is used instead. The 103
 previously published event-to-logo links are preserved; 603 events now have logos.
+
+A third batch adds another 500 links, documented in
+`src/content/events/logo-sources-batch-3.json`, bringing coverage to 1,103 events.
+New artwork uses 96 px WebP (24 px display size), with only transparent padding
+trimmed. Existing artwork and all 603 previous links are preserved. Identical
+assets are reused, requests stay on the first-party immutable cache, and native
+lazy loading plus the 30-row pagination keeps each page's image requests bounded.
+This batch changes only `data.logoURL`; event content and index values stay intact.
