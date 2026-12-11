@@ -334,6 +334,16 @@ assets are reused, requests stay on the first-party immutable cache, and native
 lazy loading plus the 30-row pagination keeps each page's image requests bounded.
 This batch changes only `data.logoURL`; event content and index values stay intact.
 
+A fourth pass reviews all 1,741 records still missing logos and adds 634 verified
+event, series or organiser marks, including the remaining editorial picks.
+`src/content/events/logo-sources-batch-4.json` records sources, reuse and exclusions.
+Coverage reaches 1,737 events; 1,107 remain blank where a suitable official mark
+could not be verified. The 443 new assets total 1.07 MB (about 2.4 KB each), use
+96 px WebP and stay below 8 KiB. Existing assets and all 1,103 previous links are
+preserved. Shared series reuse one asset; page loading remains lazy and bounded
+by the existing pagination. No event content, rankings or private audience data
+change.
+
 ## Private website analytics
 
 `/events/analytics` shows UTC daily visitor estimates and page views, popular
