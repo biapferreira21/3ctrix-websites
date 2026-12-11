@@ -140,7 +140,7 @@ export function EventEditorialFields({
             />
           </label>
           <label>
-            Display order
+            Display order for the same date
             <input
               type="number"
               min={0}

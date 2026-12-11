@@ -15,8 +15,8 @@ export function hasActiveEventCode(event: DirectoryEvent, today: string) {
 
 export function compareEventPicks(a: DirectoryEvent, b: DirectoryEvent) {
   return (
-    (a.editorial?.order ?? 0) - (b.editorial?.order ?? 0) ||
     (a.start || "9999").localeCompare(b.start || "9999") ||
+    (a.editorial?.order ?? 0) - (b.editorial?.order ?? 0) ||
     a.name.localeCompare(b.name)
   );
 }

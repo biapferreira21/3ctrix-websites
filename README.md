@@ -270,6 +270,8 @@ relationships are labelled. Upcoming picks can contain a short recommendation,
 a copyable public discount code, benefit, expiry and booking link. Expired codes
 and ended editions are hidden from the promotional controls. A related post URL
 can link a future article without putting article text into the catalogue.
+Picks appear by ascending start date, with undated events last. Owner display
+order only breaks ties between events on the same date.
 
 The owner's event editor has collapsed “3C Trix picks & ambassador code” and
 “Logo & related post” sections. Disabled recommendation/code drafts remain in
@@ -296,14 +298,14 @@ checks mobile/desktop layout, exact code copying, 24 px logos and owner controls
 with mocked writes.
 
 The ranking view also has a compact, collapsed “Event codes” list. It reads
-active published offers from Supabase, honours the owner’s display order, and
+active published offers from Supabase, follows the same chronological order, and
 excludes expired codes and past editions. Rows render only when expanded; the
 list has a bounded height and adds search automatically above six offers. Copy
 buttons preserve code spelling, and ticket links retain organiser discount
 parameters. This section does not alter event rankings. Only public code and
 discount information is displayed; commission information is excluded.
 
-Stablecon is first, followed by Rise of AI and Future Product Days. Rise of AI’s
+Rise of AI’s
 10% offer applies to the regular Singularity pass; no Early Bird stacking is
 promised. Future Product Days’ 5% offer has no invented expiry or eligibility.
 Stablecon advertises a €200 discount without claiming a final checkout price.

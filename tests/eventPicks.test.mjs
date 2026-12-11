@@ -94,7 +94,7 @@ test("commission and affiliate metadata are excluded from public offers", () => 
   assert.equal(editorialFields({ ...pick, affiliate: "true" }).affiliate, undefined);
   assert.equal(editorialFields(pick).affiliate, undefined);
 });
-test("code directory excludes past editions, expired codes and unpublished offers, with owner priority first", () => {
+test("code directory excludes past editions, expired codes and unpublished offers, with owner priority breaking same-date ties", () => {
   const current = { ...events[0], start: "2027-01-01", end: "2027-01-02", editorial: { ...pick, order: 2 } };
   const first = { ...current, id: "first", editorial: { ...pick, order: 0 } };
   const expired = { ...current, editorial: { ...pick, expiresOn: "2026-12-10" } };
