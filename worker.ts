@@ -5,6 +5,7 @@ import {
   type RatingsEnv,
 } from "./src/lib/event-ratings.server";
 import { liveCatalogue } from "./src/lib/event-catalogue-live.server";
+import { pruneSiteAnalytics } from "./src/lib/site-analytics.server";
 export * from "./.open-next/worker.js";
 const worker = {
   ...openNextWorker,
@@ -32,6 +33,9 @@ const worker = {
     ctx: { waitUntil(p: Promise<unknown>): void },
   ) {
     ctx.waitUntil(notifyConfirmedDates(env));
+    ctx.waitUntil(pruneSiteAnalytics(env).catch(() => {
+      console.error("Analytics retention task unavailable.");
+    }));
     ctx.waitUntil(
       pruneEventRatings(env).catch(() => {
         console.error("Rating retention task unavailable.");
