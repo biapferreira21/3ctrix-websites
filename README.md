@@ -294,3 +294,11 @@ catalogue data. No messages were sent. `tests/eventPicks.test.mjs` verifies rank
 invariance, private drafts, safe links and upload authorisation; the browser suite
 checks mobile/desktop layout, exact code copying, 24 px logos and owner controls
 with mocked writes.
+
+The first curated logo batch covers the current index's top 100 upcoming events
+and all four editorial picks. Source pages, image URLs and output hashes are
+recorded in `src/content/events/logo-sources.json`. These small, immutable WebP
+assets are served from `public/events/logos`; the event-to-logo links are stored
+in Supabase, like logos uploaded through the owner panel. Readers never contact
+the original logo sites. Only `data.logoURL` is added to the selected events;
+index values, editorial offers, dates and event content are unchanged.
