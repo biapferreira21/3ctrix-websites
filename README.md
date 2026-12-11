@@ -302,3 +302,9 @@ assets are served from `public/events/logos`; the event-to-logo links are stored
 in Supabase, like logos uploaded through the owner panel. Readers never contact
 the original logo sites. Only `data.logoURL` is added to the selected events;
 index values, editorial offers, dates and event content are unchanged.
+
+A second batch adds 500 more logos in index order, documented in
+`src/content/events/logo-sources-batch-2.json`. Generic platform icons, sponsor
+images and logos that clearly identify another edition are excluded. When no
+suitable logo is available, the next eligible event is used instead. The 103
+previously published event-to-logo links are preserved; 603 events now have logos.
