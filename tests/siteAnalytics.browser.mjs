@@ -134,7 +134,7 @@ try {
     assert.equal(batches.length, 0, "private dashboard is not tracked");
     denied = true;
     await page.reload();
-    await page.getByRole("alert").waitFor();
+    await page.locator(".sa-dashboard .sa-error[role='alert']").waitFor();
     assert.equal(await page.locator(".sa-stat").count(), 0);
     signedIn = false;
     await page.reload();
