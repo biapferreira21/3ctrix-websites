@@ -1,6 +1,7 @@
 "use client";
 import { EventAccountControls } from "./EventAccount";
 import { EventPicks, EventLogo } from "./EventPicks";
+import { EventCodes } from "./EventCodes";
 import { EventShare } from "./EventShare";
 
 import dynamic from "next/dynamic";
@@ -692,6 +693,7 @@ export function EventsDirectory({
           />
         ) : (
           <>
+            {view === "ranking" && !loading && !error && <EventCodes events={baseEvents} />}
             <div className="ev-toolbar">
               <label className="ev-search">
                 <Search size={18} aria-hidden />

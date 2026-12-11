@@ -4258,6 +4258,139 @@
   border-radius: 8px;
   padding: 7px 10px;
   background: #f1eafa;
+  min-height: 44px;
+}
+.ev-codes {
+  margin: 0 0 18px;
+  border: 1px solid #dcd2e8;
+  border-radius: 12px;
+  background: #f4eff9;
+  min-width: 0;
+}
+.ev-codes summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 14px;
+  min-height: 46px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: #49365e;
+}
+.ev-codes summary::-webkit-details-marker {
+  display: none;
+}
+.ev-codes-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  padding: 1px 5px;
+  background: #e5daef;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.ev-codes-chevron {
+  margin-left: auto;
+}
+.ev-codes[open] .ev-codes-chevron {
+  transform: rotate(180deg);
+}
+.ev-codes-content {
+  border-top: 1px solid #dcd2e8;
+  background: #fffdfa;
+  border-radius: 0 0 12px 12px;
+  padding: 0 14px;
+}
+.ev-codes-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ev-line);
+}
+.ev-codes-search input {
+  min-width: 0;
+  width: 100%;
+  min-height: 40px;
+  background: transparent;
+  font-size: 14px;
+}
+.ev-codes-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(55svh, 420px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.ev-codes-list li {
+  padding: 13px 0;
+}
+.ev-codes-list li + li {
+  border-top: 1px solid var(--ev-line);
+}
+.ev-code-heading {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.ev-code-heading > a {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ev-code-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-height: 44px;
+  max-width: 100%;
+  border: 1px solid #d6c9e6;
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #f1eafa;
+  color: #49365e;
+  font-size: 13px;
+}
+.ev-code-copy code {
+  font: inherit;
+  font-weight: 600;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.ev-code-benefit {
+  margin: 5px 0;
+  font-size: 13px;
+  color: #285742;
+}
+.ev-code-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 7px 12px;
+  color: #535d4d;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ev-code-meta a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 32px;
+}
+.ev-codes-empty {
+  padding: 14px 0;
+  margin: 0;
+  font-size: 14px;
 }
 .ev-pick-expiry {
   display: block;

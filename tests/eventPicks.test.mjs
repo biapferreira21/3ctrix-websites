@@ -11,6 +11,7 @@ import {
 import { catalogueGateway } from "../supabase/functions/trix-subscriptions/catalogue.mjs";
 import { sortEvents, reach } from "../src/lib/events.ts";
 import { ratingSubject } from "../src/lib/event-ratings.ts";
+import { compareEventPicks, hasActiveEventCode } from "../src/lib/event-offers.ts";
 const events = JSON.parse(fs.readFileSync("public/events/catalogue.json"));
 const pick = {
   enabled: true,
@@ -75,6 +76,39 @@ test("unsafe links, invalid dates and remote logo trackers are excluded", () => 
   const logo =
     "https://jvvixaznbjjssghghicw.supabase.co/storage/v1/object/public/event-logos/x/1.webp";
   assert.equal(safeLogo(logo), logo);
+});
+test("commission and affiliate metadata are excluded from public offers", () => {
+  const row = importRow(events[0]);
+  row.data.editorial = {
+    ...pick,
+    affiliate: true,
+    commission: "Private contract terms",
+    contactEmail: "private@example.invalid",
+  };
+  const published = publicEvent(row);
+  assert.equal(published.editorial.affiliate, undefined);
+  assert.equal(published.editorial.commission, undefined);
+  assert.equal(published.editorial.contactEmail, undefined);
+  const saved = eventRow(published, row);
+  assert.equal(saved.data.editorial.affiliate, undefined);
+  assert.equal(editorialFields({ ...pick, affiliate: "true" }).affiliate, undefined);
+  assert.equal(editorialFields(pick).affiliate, undefined);
+});
+test("code directory excludes past editions, expired codes and unpublished offers, with owner priority first", () => {
+  const current = { ...events[0], start: "2027-01-01", end: "2027-01-02", editorial: { ...pick, order: 2 } };
+  const first = { ...current, id: "first", editorial: { ...pick, order: 0 } };
+  const expired = { ...current, editorial: { ...pick, expiresOn: "2026-12-10" } };
+  const past = { ...current, start: "2026-12-01", end: "" };
+  const hidden = { ...current, editorial: { ...pick, enabled: false } };
+  const blank = { ...current, editorial: { ...pick, code: "  " } };
+  assert.equal(hasActiveEventCode(expired, "2026-12-11"), false);
+  assert.equal(hasActiveEventCode(past, "2026-12-11"), false);
+  assert.equal(hasActiveEventCode(hidden, "2026-12-11"), false);
+  assert.equal(hasActiveEventCode(blank, "2026-12-11"), false);
+  assert.deepEqual([current, first, expired, past, hidden, blank]
+    .filter((e) => hasActiveEventCode(e, "2026-12-11"))
+    .sort(compareEventPicks).map((e) => e.id), ["first", current.id]);
+  assert.equal(hasActiveEventCode({ ...current, editorial: { ...pick, expiresOn: "2026-12-11" } }, "2026-12-11"), true);
 });
 function uploadFixture(role = "owner", privateBucket = false) {
   const calls = [],

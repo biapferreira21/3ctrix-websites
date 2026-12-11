@@ -1,6 +1,7 @@
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { visiblePick } from "../src/lib/event-offers.ts";
 import {
   publicEvent,
   eventRow,
@@ -19,13 +20,16 @@ try {
     const c = await browser.newContext({
       viewport: { width, height: 900 },
       reducedMotion: "reduce",
+      ignoreHTTPSErrors: true,
       permissions: ["clipboard-read", "clipboard-write"],
     });
     await c.route("**/api/events/metrics", (r) => r.fulfill({ status: 204 }));
     const p = await c.newPage();
+    const snapshot = await (await p.request.get(base + "/api/events/catalogue")).json();
+    const expectedPicks = snapshot.events.filter((e) => visiblePick(e, new Date().toISOString().slice(0, 10))).length;
     await p.goto(base + "/events?view=picks");
     await p.locator(".ev-pick-card").first().waitFor();
-    assert.equal(await p.locator(".ev-pick-card").count(), 4);
+    assert.equal(await p.locator(".ev-pick-card").count(), expectedPicks);
     assert.equal(await p.locator(".ev-toolbar").count(), 0);
     assert.ok((await p.locator(".ev-hero").boundingBox()).height < 180);
     assert.equal(await p.getByText("AMBBZF20", { exact: true }).count(), 2);
@@ -98,7 +102,7 @@ try {
     console.log(
       JSON.stringify({
         publicWidth: width,
-        picks: 4,
+        picks: expectedPicks,
         rankingUntouched: true,
         logoPixels: 24,
         passed: true,
@@ -109,6 +113,7 @@ try {
     const c = await browser.newContext({
       viewport: { width, height: 900 },
       reducedMotion: "reduce",
+      ignoreHTTPSErrors: true,
     });
     let row = importRow(
       JSON.parse(fs.readFileSync("public/events/catalogue.json"))[0],

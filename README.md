@@ -295,6 +295,23 @@ invariance, private drafts, safe links and upload authorisation; the browser sui
 checks mobile/desktop layout, exact code copying, 24 px logos and owner controls
 with mocked writes.
 
+The ranking view also has a compact, collapsed “Event codes” list. It reads
+active published offers from Supabase, honours the owner’s display order, and
+excludes expired codes and past editions. Rows render only when expanded; the
+list has a bounded height and adds search automatically above six offers. Copy
+buttons preserve code spelling, and ticket links retain organiser discount
+parameters. This section does not alter event rankings. Only public code and
+discount information is displayed; commission information is excluded.
+
+Stablecon is first, followed by Rise of AI and Future Product Days. Rise of AI’s
+10% offer applies to the regular Singularity pass; no Early Bird stacking is
+promised. Future Product Days’ 5% offer has no invented expiry or eligibility.
+Stablecon advertises a €200 discount without claiming a final checkout price.
+Further offers use the existing owner-only “3C Trix picks & ambassador code”
+controls, without redeploying. No new public editing permissions are introduced.
+`tests/eventCodes.browser.mjs` covers 360/390/1280 px, exact copying, links,
+unchanged rankings, and a 40-offer searchable list.
+
 The first curated logo batch covers the current index's top 100 upcoming events
 and all four editorial picks. Source pages, image URLs and output hashes are
 recorded in `src/content/events/logo-sources.json`. These small, immutable WebP

@@ -3,14 +3,43 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Copy, Check, ArrowUpRight } from "lucide-react";
+import { compareEventPicks, hasActiveEventCode, visiblePick } from "@/lib/event-offers";
 import {
   dateLabel,
   eventPath,
   todayISO,
   type DirectoryEvent,
 } from "@/lib/events";
-export function visiblePick(e: DirectoryEvent, today = todayISO()) {
-  return !!e.editorial?.enabled && (!e.end || e.end >= today);
+export function EventCodeButton({ code, showCode = false }: { code: string; showCode?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  return (
+    <button
+      type="button"
+      className="ev-code-copy"
+      aria-label={"Copy code " + code}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(code);
+          setCopied(true);
+          setFailed(false);
+        } catch {
+          setFailed(true);
+        }
+      }}
+    >
+      {showCode && <code>{code}</code>}
+      {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
+      <span className={showCode && !copied && !failed ? "sr-only" : undefined} aria-live="polite">
+        {copied ? "Copied" : failed ? "Select the code to copy" : "Copy code"}
+      </span>
+    </button>
+  );
 }
 export function EventLogo({
   event,
@@ -41,10 +70,9 @@ export function EventPickOffer({
   event: DirectoryEvent;
   compact?: boolean;
 }) {
-  const p = event.editorial,
-    [copied, setCopied] = useState(false);
-  if (!p?.enabled || !visiblePick(event)) return null;
-  const codeActive = !!p.code && (!p.expiresOn || p.expiresOn >= todayISO());
+  const p = event.editorial;
+  if (!p?.enabled || !visiblePick(event, todayISO())) return null;
+  const codeActive = hasActiveEventCode(event, todayISO());
   return (
     <aside
       className={compact ? "ev-pick-offer compact" : "ev-pick-offer"}
@@ -60,21 +88,7 @@ export function EventPickOffer({
             <b>{p.code}</b>
             {p.benefit && <small>{p.benefit}</small>}
           </span>
-          <button
-            type="button"
-            aria-label={"Copy code " + p.code}
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(p.code);
-                setCopied(true);
-              } catch {
-                setCopied(false);
-              }
-            }}
-          >
-            {copied ? <Check size={14} /> : <Copy size={14} />}
-            <span aria-live="polite">{copied ? "Copied" : "Copy code"}</span>
-          </button>
+          <EventCodeButton code={p.code} />
         </div>
       )}
       {codeActive && p.expiresOn && (
@@ -117,13 +131,8 @@ export function EventPicks({
   onRetry: () => void;
 }) {
   const picks = events
-    .filter((e) => visiblePick(e))
-    .sort(
-      (a, b) =>
-        a.editorial!.order - b.editorial!.order ||
-        (a.start || "9999").localeCompare(b.start || "9999") ||
-        a.name.localeCompare(b.name),
-    );
+    .filter((e) => visiblePick(e, todayISO()))
+    .sort(compareEventPicks);
   return (
     <section className="ev-picks" aria-label="3C Trix picks">
       <p className="ev-picks-intro">
