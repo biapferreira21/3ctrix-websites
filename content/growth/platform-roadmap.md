@@ -4,6 +4,8 @@
 
 ## First: Google and useful content
 
+Setup completed on 12 December: the HTTPS property was verified, Google processed the sitemap with 3,408 discovered URLs, and the US/Europe/San Francisco AI landing pages were accepted into the priority crawl queue. Search generative AI is inherited as Include. These results confirm setup and discovery, not indexing or traffic growth; the new property's performance reports still need time to populate.
+
 - Verify Search Console access, submit the existing sitemap and inspect real indexing/queries before adding more landing pages.
 - Check **Settings → Search generative AI**. Google's current control includes AI Overviews, AI Mode and generative Discover features. Inclusion is the default, but the property's actual inherited setting must be checked. No setting has been changed in this account.
 - Improve the AI US/Europe pages from actual queries. Keep exact dates, venues, official links and freshness useful. Validate Event rich-result eligibility for individual confirmed editions; valid markup is not guaranteed rich-result placement.
@@ -23,7 +25,7 @@ Later, add standards-based OAuth for private saved plans, with minimal scopes an
 
 ## Mobile: installable web app before a native build
 
-Start with a PWA: branded manifest and icons, standalone launch into `/events`, reliable mobile navigation, saved plan and calendar shortcuts. Keep private responses out of service-worker caches. This is a proposed next implementation; no PWA or Android package has been added in this release.
+The installable web app now has a branded manifest and icons, standalone launch into `/events`, and map, calendar and plan shortcuts. The small install control appears in the footer when the browser offers installation; iOS gets manual home-screen instructions. No event or private response is cached by the worker. Offline navigation shows a generic reconnect screen. This is a PWA, not a Google Play or native Android package.
 
 An Android app becomes worth evaluating when returning users want specific device features such as opt-in reminders or offline access to their own itinerary. Consider a Trusted Web Activity or native shell only after that need is demonstrated. A Play Store listing alone does not establish a user acquisition channel.
 

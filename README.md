@@ -518,8 +518,37 @@ Create the ZIP with `NODE_USE_ENV_PROXY=1 node scripts/package-atlas-plugin.mjs`
 comparison, pagination, missing facts, private-field exclusion, invalid/oversized
 arguments, unsupported mutations, malformed messages, origins and backend errors.
 The Google/ChatGPT/mobile roadmap, current official requirements and costs are in
-`content/growth/platform-roadmap.md`. No Android app, PWA, paid service, outreach or
+`content/growth/platform-roadmap.md`. No Android package, paid service, outreach or
 automatic newsletter campaign is activated by this integration.
+
+## Installable Atlas web app
+
+Event routes link `/events/manifest.webmanifest`, with stable ID/scope `/events`,
+standalone display, the canonical studio logo and map/calendar/plan shortcuts.
+`EventInstall` offers a small footer control when the browser emits its native
+install event; the native prompt opens only after a click. iOS gets home-screen
+instructions. Existing website authentication is reused. This is not a native
+Android build or a Play Store publication, and requests no push permission.
+
+`/atlas-sw.js` controls only `/events` navigation, always using the network. A
+failed navigation returns a generic offline page, including for private pages;
+it never returns stored event/account content. API calls, writes, cross-origin
+requests and other studio pages are untouched. It creates no caches, account
+storage or persistent user identifiers. Worker updates bypass the HTTP cache.
+
+Run `node scripts/build-atlas-icons.mjs` to regenerate the app and plugin PNGs
+from `public/3ctrix-logo-refined.png`, the actual logo configured by `brand.ts`.
+The legacy placeholder SVG is not the brand source. The 192/512 PNGs and padded
+maskable icon total about 92 KB and retain the existing logo design. The plugin
+package uses the same optimised logo and is version 1.0.1.
+
+`tests/atlasPwa.test.mjs` exercises fresh private responses, offline fallbacks and
+excluded API/write requests. `tests/atlasPwa.browser.mjs` checks real Chromium
+manifest/installability diagnostics in temporary normal profiles, the footer
+prompt, mobile layout, offline recovery and empty service-worker caches. Native
+install confirmation is mocked; no app is installed on the user's computer.
+The iOS helper is checked through a browser fixture. Measurements remain the
+existing website measurements; no install or active-user totals are invented.
 
 Development uses `initOpenNextCloudflareForDev` in the Next config to supply the
 existing Cloudflare bindings to Next dev. In the managed environment, Node dev

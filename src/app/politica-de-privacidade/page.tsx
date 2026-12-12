@@ -88,6 +88,12 @@ export default function PrivacyPolicyPage() {
       </Section>
       <Section title="7. Cookies and analytics">
         <p>
+          The optional Atlas installation stores the app manifest, icons and
+          worker code in your browser. The worker shows a generic offline screen;
+          event information and account features require a network connection.
+          Event listings, accounts and saved plans are not cached by the worker.
+        </p>
+        <p>
           We use first-party, cookie-free analytics to understand page visits,
           searches, directory views, filters, event-website and calendar clicks,
           saves, ratings, sharing and subscription requests. Analytics does not

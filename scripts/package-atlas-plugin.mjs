@@ -48,7 +48,7 @@ execFileSync("python", [
   "-c",
   `import sys,zipfile,pathlib
 root=pathlib.Path(sys.argv[1])
-files=['plugin.json','mcp.json','README.md','skills/find-events/SKILL.md','assets/logo.svg']
+files=['plugin.json','mcp.json','README.md','skills/find-events/SKILL.md','assets/logo.png']
 with zipfile.ZipFile(sys.argv[2],'w',compression=zipfile.ZIP_DEFLATED) as out:
  for name in files: out.write(root/name,name)
 `,

@@ -1,0 +1,47 @@
+{
+  "id": "/events",
+  "name": "3C Trix Atlas",
+  "short_name": "Atlas",
+  "description": "Find AI and technology events, compare dates and plan with friends.",
+  "lang": "en",
+  "start_url": "/events",
+  "scope": "/events",
+  "display": "standalone",
+  "background_color": "#f8f6f0",
+  "theme_color": "#f8f6f0",
+  "categories": ["travel", "productivity"],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/events/app/atlas-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/events/app/atlas-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/events/app/atlas-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Explore the map",
+      "short_name": "Map",
+      "url": "/events?view=map"
+    },
+    {
+      "name": "Event calendar",
+      "short_name": "Calendar",
+      "url": "/events?view=calendar"
+    },
+    { "name": "My event plan", "short_name": "My plan", "url": "/events/plans" }
+  ]
+}

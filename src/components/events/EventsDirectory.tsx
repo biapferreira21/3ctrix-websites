@@ -4,6 +4,7 @@ import { EventPicks, EventLogo } from "./EventPicks";
 import { EventCodes } from "./EventCodes";
 import { directoryState } from "@/lib/event-discovery";
 import { EventShare } from "./EventShare";
+import { EventInstall } from "./EventInstall";
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -1363,6 +1364,7 @@ export function EventsDirectory({
         )}
         <EventsNewsletter />
         <footer className="ev-footer">
+          <EventInstall />
           <span>3C Trix / Curiosity, connected.</span>
           <button type="button" onClick={() => setMethod(true)}>
             Sources & methodology

@@ -14,9 +14,8 @@ type LogoProps = {
 /**
  * Logótipo da 3C Trix Studio.
  *
- * A imagem é lida de `brand.logo.src` (por defeito /3ctrix-logo.svg).
- * Para usar o logótipo real, coloque o ficheiro em
- * /public/3ctrix-logo.jpg e altere `brand.logo.src` em src/config/brand.ts.
+ * A imagem é lida de `brand.logo.src`, atualmente
+ * /3ctrix-logo-refined.png, configurada em src/config/brand.ts.
  */
 export function Logo({ showName = true, className, size = 40, light = false }: LogoProps) {
   return (

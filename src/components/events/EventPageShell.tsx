@@ -1,5 +1,6 @@
 import { EventAccountControls } from "./EventAccount";
 import { EventShare } from "./EventShare";
+import { EventInstall } from "./EventInstall";
 import Link from "next/link";
 import { EventsNewsletter } from "./EventsNewsletter";
 import { Logo } from "@/components/ui/Logo";
@@ -30,6 +31,7 @@ export function EventPageShell({
         {newsletter && <EventsNewsletter />}
       </main>
       <footer className="ev-footer">
+        <EventInstall />
         <Link href="/events">Explore all events</Link>
         <Link href="/events/browse">Browse collections</Link>
         <Link href="/events/guide">For agents & feeds</Link>
