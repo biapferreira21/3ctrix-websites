@@ -484,8 +484,42 @@ browser/agent environment; external connectors do not gain remote OAuth access.
 `tests/eventAgentTools.test.mjs` verifies unauthenticated/profile restrictions,
 current-user writes, credential/share-token exclusion and bounded tool inputs.
 The Ora baseline was observed at https://ora.ai/score/3ctrix.com on 11 December
-2026: 37/100, scanned 14 November; authentication was not scored. A new scan is
-needed to measure changes; this implementation does not claim a new rating.
+2026: 37/100, scanned 14 November; authentication was not scored. The owner
+reported 61/100 on 12 December, with 75 as a future target. No point increase is
+promised for a particular protocol or feature.
+
+## Remote MCP and the Atlas plugin
+
+`https://3ctrix.com/mcp` is a stateless Streamable HTTP endpoint using the official
+MCP TypeScript server SDK 2.5.0, finite JSON responses and a worker-compatible
+schema validator. Protocol schemas warm at isolate startup. The three tools
+`search_events`, `get_event` and `compare_events` read the same live public
+catalogue as the feeds. No account is required. Search is bounded to 20 results,
+comparison to six identifiers and requests to 16 KiB. Input schemas are strict;
+unsupported/private actions have no handler. Unknown facts stay null, and no
+follower values, internal notes, commission terms or account fields are projected.
+There is no remote OAuth or personal-plan access in this release. Native browser
+tools continue using the existing website session separately.
+
+POST supports the MCP initialization, notifications and tool protocol. The
+optional persistent GET stream and session deletion return 405. Origins are
+checked; backend clients without Origin are supported. HTTP responses are no-store
+and noindex and create no cookies. Tool request arguments are not logged. HTTP
+status and generic transport failures remain visible in Cloudflare observability.
+
+`plugins/3ctrix-atlas` contains the testing/submission package. The public directory
+has not approved or published it. The owner's verified identity, exact portal
+domain challenge, walkthrough recording and review remain necessary. Follow
+`plugins/3ctrix-atlas/README.md`; the package script documents the current mismatch
+between the portable v1.0 schema and OpenAI's required per-server auth extension.
+Create the ZIP with `NODE_USE_ENV_PROXY=1 node scripts/package-atlas-plugin.mjs`.
+
+`tests/eventMcp.test.mjs` checks a real SDK handshake, tools/list, search/details/
+comparison, pagination, missing facts, private-field exclusion, invalid/oversized
+arguments, unsupported mutations, malformed messages, origins and backend errors.
+The Google/ChatGPT/mobile roadmap, current official requirements and costs are in
+`content/growth/platform-roadmap.md`. No Android app, PWA, paid service, outreach or
+automatic newsletter campaign is activated by this integration.
 
 Development uses `initOpenNextCloudflareForDev` in the Next config to supply the
 existing Cloudflare bindings to Next dev. In the managed environment, Node dev

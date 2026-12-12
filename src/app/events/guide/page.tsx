@@ -21,6 +21,17 @@ export default function Guide() {
           <a href="/events/feed.xml">RSS feed</a>
           <a href="/llms.txt">Site guide</a>
         </nav>
+        <h2>Connect an MCP plugin</h2>
+        <p>
+          Server URL: <code>https://3ctrix.com/mcp</code>. Use Streamable HTTP
+          with no authentication for public event search, details and shortlist
+          comparison. In ChatGPT, add a custom MCP server in Plugins, then test
+          it in a new chat. Other compatible clients can use the same endpoint.
+        </p>
+        <p>
+          This connection reads public event information. Personal plans use
+          the website’s sign-in; remote account access is not available yet.
+        </p>
         <h2>Find events</h2>
         <p>
           Search by topic, city, country and dates. The feed reads the same live

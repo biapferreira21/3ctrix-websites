@@ -5,6 +5,7 @@ export function GET() {
 > 3C Trix Studio connects technology events, media and research. Events Atlas is a public directory of event editions with canonical pages, dates, places and official sources.
 
 ## Event discovery
+- [MCP endpoint](https://3ctrix.com/mcp): Streamable HTTP public event search, details and comparison, without authentication. No personal account actions.
 - [Agent instructions](https://3ctrix.com/AGENTS.md): When to use the directory, browser authentication and permitted actions.
 - [Browser tool manifest](https://3ctrix.com/.well-known/agent-tools.json): Real WebMCP tool definitions and session requirements.
 - [Events Atlas](https://3ctrix.com/events): Interactive directory; event links and pagination are also readable without JavaScript.

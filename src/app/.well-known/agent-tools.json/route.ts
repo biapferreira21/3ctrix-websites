@@ -19,6 +19,13 @@ export function GET() {
       documentation: "https://3ctrix.com/events/guide",
       instructions: "https://3ctrix.com/AGENTS.md",
       openapi: "https://3ctrix.com/events/openapi.json",
+      remoteMCP: {
+        url: "https://3ctrix.com/mcp",
+        transport: "streamable-http",
+        authentication: "none",
+        tools: ["search_events", "get_event", "compare_events"],
+        access: "Public event information only. No account data or catalogue mutations.",
+      },
       browserTools: {
         protocol: "WebMCP",
         registration: "document.modelContext.registerTool",

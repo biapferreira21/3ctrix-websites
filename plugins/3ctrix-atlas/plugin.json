@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "3ctrix-atlas",
+  "version": "1.0.0",
+  "description": "Find and compare AI and technology events by date and place, with official sources and public booking offers.",
+  "author": { "name": "3C Trix Studio", "url": "https://3ctrix.com" },
+  "homepage": "https://3ctrix.com/events",
+  "keywords": ["events", "conferences", "ai", "technology", "travel"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "3C Trix Atlas",
+        "shortDescription": "Find your next AI or technology event.",
+        "longDescription": "Search the live 3C Trix event catalogue by topic, country, city and dates. Compare a shortlist, check date certainty and open the official booking sources. Public discovery does not require an account.",
+        "developerName": "3C Trix Studio",
+        "category": "Productivity",
+        "capabilities": ["Read"],
+        "websiteURL": "https://3ctrix.com/events",
+        "privacyPolicyURL": "https://3ctrix.com/politica-de-privacidade",
+        "termsOfServiceURL": "https://3ctrix.com/termos-e-condicoes",
+        "brandColor": "#8661a8",
+        "logo": "./assets/logo.svg",
+        "composerIcon": "./assets/logo.svg",
+        "defaultPrompt": [
+          "Find confirmed AI events in the USA next month.",
+          "Compare AI conferences in Europe for my next trip."
+        ]
+      }
+    }
+  }
+}

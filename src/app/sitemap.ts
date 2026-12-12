@@ -27,7 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         path === "/events" || path === "/events/browse"
           ? catalogueMeta.updatedAt
           : path === "/events/guide"
-            ? "2026-12-11"
+            ? "2026-12-12"
             : routeDates[(path || "/") as keyof typeof routeDates] ||
               "2026-12-09",
       changeFrequency: (path ? "monthly" : "weekly") as "monthly" | "weekly",
