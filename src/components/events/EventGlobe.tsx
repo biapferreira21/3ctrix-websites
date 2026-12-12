@@ -5,6 +5,7 @@ import { ArrowUpRight, Minus, Plus, RotateCcw, X } from "lucide-react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { clusterLocations, type MapCluster } from "@/lib/event-map";
+import { EventCanvasGlobe, type CanvasGlobeHandle } from "./EventCanvasGlobe";
 import {
   categoryColors,
   dateLabel,
@@ -41,6 +42,8 @@ export default function EventGlobe({
   selectedPlace: string | null;
 }) {
   const clusterPick = useRef<(name: string) => void>(() => {});
+  const canvasGlobe = useRef<CanvasGlobeHandle>(null);
+  const [canvasReady, setCanvasReady] = useState(false);
   const mount = useRef<HTMLDivElement>(null),
     controlsRef = useRef<OrbitControls | null>(null),
     cameraRef = useRef<THREE.PerspectiveCamera | null>(null),
@@ -83,6 +86,7 @@ export default function EventGlobe({
     const abort = new AbortController();
     let dataTimeout: ReturnType<typeof setTimeout> | undefined;
     setFailed(false);
+    setCanvasReady(false);
     setReady(false);
     setLabels([]);
     async function init() {
@@ -547,13 +551,17 @@ export default function EventGlobe({
     };
   }, [groups, attempt]);
   const zoom = (factor: number) => {
+    if (failed) {
+      canvasGlobe.current?.zoom(factor);
+      return;
+    }
     cameraRef.current?.position.multiplyScalar(factor).clampLength(1.72, 7);
     controlsRef.current?.update();
   };
   const popupItems =
     activeItems || groups.find((g) => g[0] === activePlace)?.[1] || [];
   return (
-    <div className="ev-globe">
+    <div className="ev-globe" data-renderer={failed ? "canvas" : "webgl"}>
       <div className="ev-globe-title">
         <span>EVERY IDEA HAS A PLACE.</span>
         <h3>Where will you go next?</h3>
@@ -578,32 +586,33 @@ export default function EventGlobe({
         </div>
       </div>
       {failed ? (
-        <div className="ev-globe-fallback">
-          <GlobeFallback />
-          <p>
-            We couldn’t load the interactive globe.
-            <br />
-            Try again or choose a location below to explore its events.
-          </p>
-          <button
-            type="button"
-            className="ev-globe-retry"
-            onClick={() => setAttempt((n) => n + 1)}
-          >
-            Retry globe
-          </button>
-        </div>
+        <EventCanvasGlobe
+          ref={canvasGlobe}
+          groups={groups}
+          onReady={setCanvasReady}
+          onSelect={(cluster) => {
+            if (cluster.items.length === 1) onEvent(cluster.items[0].id);
+            else {
+              setActivePlace(
+                cluster.places.length > 1
+                  ? `${cluster.places.length} nearby locations`
+                  : cluster.name,
+              );
+              setActiveItems(cluster.items);
+            }
+          }}
+        />
       ) : !ready ? (
         <div className="ev-globe-loading" role="status">
           Drawing your world…
         </div>
       ) : null}
-      <div className="ev-map-legend" hidden={failed}>
+      <div className="ev-map-legend" hidden={failed && !canvasReady}>
         <span>● City / nearby locations</span>
         <span>◆ Country reference only</span>
         <span>Click grouped pins to zoom</span>
       </div>
-      <div className="ev-globe-controls" hidden={failed}>
+      <div className="ev-globe-controls" hidden={failed && !canvasReady}>
         <button type="button" aria-label="Zoom in" onClick={() => zoom(0.85)}>
           <Plus size={17} />
         </button>
@@ -614,6 +623,10 @@ export default function EventGlobe({
           type="button"
           aria-label="Reset globe"
           onClick={() => {
+            if (failed) {
+              canvasGlobe.current?.reset();
+              return;
+            }
             cameraRef.current?.position.copy(point(25, 10, 5.4));
             controlsRef.current?.update();
           }}
@@ -670,6 +683,13 @@ export default function EventGlobe({
               setActivePlace(e.target.value);
               setActiveItems(null);
               const items = groups.find((g) => g[0] === e.target.value)![1];
+              if (failed) {
+                canvasGlobe.current?.focus(
+                  items[0].coordinates![0],
+                  items[0].coordinates![1],
+                );
+                return;
+              }
               cameraRef.current?.position.copy(
                 point(items[0].coordinates![0], items[0].coordinates![1], 2.2),
               );
@@ -686,14 +706,5 @@ export default function EventGlobe({
         </select>
       </label>
     </div>
-  );
-}
-function GlobeFallback() {
-  return (
-    <svg viewBox="0 0 200 200" width="150" height="150" aria-hidden="true">
-      <circle cx="100" cy="100" r="85" fill="#eee5da" stroke="#c6b7a5" />
-      <ellipse cx="100" cy="100" rx="35" ry="85" fill="none" stroke="#c6b7a5" />
-      <path d="M15 100h170M25 60h150M25 140h150" stroke="#c6b7a5" fill="none" />
-    </svg>
   );
 }

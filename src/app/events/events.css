@@ -587,6 +587,7 @@
   padding: 6px;
 }
 .ev-footer {
+  position: relative;
   border-top: 1px solid var(--ev-line);
   margin-top: 58px;
   display: flex;
@@ -671,6 +672,8 @@
   height: 100%;
   display: block;
 }
+.ev-globe-native { touch-action: none; cursor: grab; }
+.ev-globe-native:active { cursor: grabbing; }
 .ev-globe-title {
   position: absolute;
   top: 24px;
@@ -4482,6 +4485,9 @@
 .ev-install-button, .ev-install-help summary { display:inline-flex; align-items:center; gap:7px; color:#245b46; cursor:pointer; font:inherit; }
 .ev-install-button { border:0; background:transparent; padding:0; }
 .ev-install-control, .ev-install-help { position:relative; }
+.ev-app-help { position: static; }
+.ev-app-help summary { color:#245b46; cursor:pointer; }
+.ev-app-help p { position:absolute; bottom:100%; left:16px; width:min(280px, calc(100vw - 48px)); margin:0 0 10px; padding:14px; border:1px solid var(--ev-line); border-radius:12px; background:#f8f6f0; box-shadow:0 8px 24px #16392b16; color:#334b3d; z-index:2; }
 .ev-install-help p { position:absolute; bottom:100%; left:0; min-width:220px; max-width:280px; margin:0 0 10px; padding:14px; border:1px solid var(--ev-line); border-radius:12px; background:#f8f6f0; box-shadow:0 8px 24px #16392b16; color:#334b3d; z-index:2; }
 .ev-agent-guide { max-width:760px; line-height:1.75; }
 .ev-agent-guide h2 { margin:28px 0 10px; font-size:21px; }

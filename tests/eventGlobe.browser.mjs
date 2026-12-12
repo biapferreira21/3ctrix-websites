@@ -27,10 +27,10 @@ async function setup(options = {}) {
   return { context, page, errors };
 }
 async function ready(page) {
-  await page.locator(".ev-globe canvas").waitFor({ state: "visible" });
+  await page.locator(".ev-globe canvas:visible").waitFor({ state: "visible" });
   await page.locator(".ev-globe-loading").waitFor({ state: "hidden" });
-  await page.locator(".ev-map-labels button").first().waitFor();
-  assert.equal(await page.locator(".ev-globe canvas").count(), 1);
+  await page.locator(".ev-map-labels button:visible").first().waitFor();
+  assert.equal(await page.locator(".ev-globe canvas:visible").count(), 1);
   await page.locator(".ev-globe").scrollIntoViewIfNeeded();
 }
 try {
@@ -192,6 +192,8 @@ try {
       .click();
     await ready(page);
     // Exercise genuine context loss and browser restoration, not just a DOM event.
+    await page.reload();
+    await ready(page);
     assert.equal(
       await page.evaluate(() => {
         const gl = document
@@ -204,8 +206,9 @@ try {
       true,
     );
     await page
-      .getByRole("button", { name: "Retry globe", exact: true })
+      .locator('.ev-globe[data-renderer="canvas"] .ev-globe-native canvas')
       .waitFor();
+    await page.getByRole("button", { name: "Zoom in", exact: true }).waitFor();
     await page.evaluate(() => window.__lostContext.restoreContext());
     await ready(page);
     // Repeated tab changes must dispose old controls/contexts and leave one canvas.
@@ -259,18 +262,13 @@ try {
       };
     });
     await page.goto(base + "/events?view=map");
-    await page
-      .getByRole("button", { name: "Retry globe", exact: true })
-      .waitFor();
-    await page.evaluate(() => {
-      window.__denyWebGL = false;
-    });
-    await page
-      .getByRole("button", { name: "Retry globe", exact: true })
-      .click();
     await ready(page);
+    assert.equal(
+      await page.locator('.ev-globe[data-renderer="canvas"]').count(),
+      1,
+    );
     assert.deepEqual(errors, []);
-    report.push({ graphicsFailureRetry: true });
+    report.push({ graphicsUnavailableStillInteractive: true });
     console.log(JSON.stringify(report.at(-1)));
     await context.close();
   }

@@ -2,7 +2,7 @@
   "name": "3c-trix-studio",
   "version": "1.0.0",
   "private": true,
-  "description": "Landing page da 3C Trix Studio \u2014 cria\u00e7\u00e3o e redesign de websites para pequenos neg\u00f3cios.",
+  "description": "Landing page da 3C Trix Studio — criação e redesign de websites para pequenos negócios.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.5.0",
+    "d3-geo": "^3.1.1",
     "framer-motion": "^11.18.2",
     "gsap": "^3.15.0",
     "lucide-react": "^0.454.0",
@@ -27,6 +28,7 @@
   },
   "devDependencies": {
     "@opennextjs/cloudflare": "^1.14.8",
+    "@types/d3-geo": "^3.1.0",
     "@types/node": "^20.17.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

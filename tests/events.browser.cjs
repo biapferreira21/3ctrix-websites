@@ -220,7 +220,10 @@ fs.mkdirSync(out, { recursive: true });
     });
     const fp = await fallback.newPage();
     await fp.goto(base + "/events?view=map");
-    await fp.locator(".ev-globe-fallback").waitFor();
+    await fp
+      .locator('.ev-globe[data-renderer="canvas"] .ev-globe-native canvas')
+      .waitFor();
+    await fp.locator(".ev-globe-loading").waitFor({ state: "hidden" });
     assert.ok(
       await fp.getByRole("combobox", { name: "Map location" }).isVisible(),
     );
