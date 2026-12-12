@@ -3,7 +3,13 @@ import { trackEventAction } from "@/lib/events-tracking";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Bell, Download } from "lucide-react";
-import { makeEventICS, safeURL, type DirectoryEvent } from "@/lib/events";
+import {
+  makeEventICS,
+  safeURL,
+  todayISO,
+  type DirectoryEvent,
+} from "@/lib/events";
+import { currentEventPrice } from "@/lib/event-data-quality";
 function LinkOut({
   href,
   children,
@@ -48,7 +54,7 @@ export function CalendarDownload({ event }: { event: DirectoryEvent }) {
 }
 export function EventPracticalDetails({ event }: { event: DirectoryEvent }) {
   const d = event.details,
-    price = d?.priceFrom;
+    price = currentEventPrice(event, todayISO());
   let time = "Time TBA";
   if (d?.startsAt) {
     time =

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
+import { legacyCityCollectionPath } from "@/lib/event-data-quality";
 import { readEventCatalogue } from "@/lib/event-catalogue.server";
 import {
   eventCollections,
@@ -87,7 +88,14 @@ export default async function EventRoute({
 }) {
   const { slug } = await params,
     { all, event, collection } = await resolve(slug);
-  if (!event && !collection) notFound();
+  if (!event && !collection) {
+    const target = legacyCityCollectionPath(slug);
+    if (target) {
+      const query = queryParams(await searchParams).toString();
+      permanentRedirect(target + (query ? "?" + query : ""));
+    }
+    notFound();
+  }
   const query = queryParams(await searchParams),
     page = pageFromQuery(query.get("page"));
   const collectionEvents = collection

@@ -1,4 +1,5 @@
 import type { DirectoryEvent } from "./events";
+import { currentEventPrice } from "./event-data-quality.ts";
 
 export function surpriseEvent<T extends { id: string }>(
   events: T[],
@@ -19,14 +20,8 @@ export function surpriseEvent<T extends { id: string }>(
 }
 
 export function comparisonPrice(event: DirectoryEvent, today: string) {
-  const price = event.details?.priceFrom;
-  if (
-    !price ||
-    !Number.isFinite(price.amount) ||
-    price.amount < 0 ||
-    (price.validUntil && price.validUntil < today)
-  )
-    return "Price TBA";
+  const price = currentEventPrice(event, today);
+  if (!price) return "Price TBA";
   try {
     return (
       "From " +
