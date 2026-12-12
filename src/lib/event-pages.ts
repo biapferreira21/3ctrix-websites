@@ -3,6 +3,9 @@ import {
   dateLabel,
   eventPath,
   normalize,
+  filterEvents,
+  initialEventFilters,
+  todayISO,
   type DirectoryEvent,
 } from "./events.ts";
 export const SITE = "https://3ctrix.com";
@@ -27,13 +30,72 @@ export type EventSummary = Pick<
 >;
 export type EventCollection = {
   slug: string;
-  type: "category" | "city" | "month";
+  type: "category" | "city" | "month" | "guide";
   title: string;
   description: string;
   updatedAt: string;
   ids: string[];
 };
-export function eventCollections(events: DirectoryEvent[]) {
+export const discoveryGuides = [
+  {
+    slug: "ai-europe",
+    title: "AI conferences & events in Europe",
+    description:
+      "Find upcoming AI conferences, developer events and research meetings in Europe. Compare dates and cities, then check venues, tickets and official event links.",
+    category: "AI",
+    region: "Europe",
+    city: "",
+    country: "",
+    note: "Explore applied AI, research and developer gatherings across Europe. Start with the next dates, or open the map to compare destinations.",
+  },
+  {
+    slug: "ai-usa",
+    title: "AI conferences & events in the USA",
+    description:
+      "Find upcoming AI conferences, developer events and research meetings in the United States. Compare dates, cities, venues and official ticket links.",
+    category: "AI",
+    region: "",
+    city: "",
+    country: "US",
+    note: "Explore the US AI calendar across research, development and applied AI. Compare destinations and dates, then open an edition for its recorded venue and booking details.",
+  },
+  {
+    slug: "ai-san-francisco",
+    title: "AI conferences & events in San Francisco",
+    description:
+      "Explore upcoming AI conferences and developer events in San Francisco. Find dates, venues and official booking links, and save a shortlist to plan with friends.",
+    category: "AI",
+    region: "",
+    city: "San Francisco",
+    country: "US",
+    note: "A San Francisco shortlist for people building, researching or applying AI. This page covers the city itself; the US collection includes other Bay Area destinations.",
+  },
+] as const;
+export function guideEvents(
+  events: DirectoryEvent[],
+  guide: (typeof discoveryGuides)[number],
+  today = todayISO(),
+) {
+  return filterEvents(
+    events,
+    {
+      ...initialEventFilters,
+      category: guide.category,
+      country: guide.country,
+      region: guide.region,
+    },
+    today,
+  ).filter((e) => !guide.city || (e.city === guide.city && e.precision === "city"));
+}
+export function guideExplorerURL(guide: (typeof discoveryGuides)[number]) {
+  const query = new URLSearchParams({ sort: "date", view: "map" });
+  if (guide.category) query.set("category", guide.category);
+  if (guide.country) query.set("country", guide.country);
+  if (guide.region) query.set("region", guide.region);
+  if (guide.city) query.set("q", guide.city);
+  return "/events?" + query;
+}
+export function eventCollections(events: DirectoryEvent[], today = todayISO()) {
   const result: EventCollection[] = [];
   const add = (
     slug: string,
@@ -55,6 +117,11 @@ export function eventCollections(events: DirectoryEvent[]) {
           .at(-1)!,
       });
   };
+  for (const guide of discoveryGuides) {
+    add(guide.slug, "guide", guide.title, guide.description, guideEvents(events, guide, today));
+    const collection = result.find((c) => c.slug === guide.slug);
+    if (collection && collection.updatedAt < "2026-12-12") collection.updatedAt = "2026-12-12";
+  }
   for (const category of categories)
     add(
       slugify(category),

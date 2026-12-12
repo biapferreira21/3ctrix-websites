@@ -4457,6 +4457,10 @@
 .ev-browse-links { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:8px 18px; padding:0; list-style:none; }
 .ev-browse-links a { display:flex; justify-content:space-between; gap:12px; padding:9px 0; color:inherit; text-decoration:none; border-bottom:1px solid var(--ev-line); font-size:14px; }
 .ev-browse-links span { color:#535d4d; }
+.ev-guide-intro { margin:20px 0 28px; padding:18px; background:#edf2e8; border:1px solid var(--ev-line); border-radius:14px; }
+.ev-guide-intro p { margin:0 0 14px; }
+.ev-guide-intro .ev-date-state { margin:14px 0 0; font-size:13px; }
+.ev-guide-related { margin-top:28px; }
 .ev-agent-guide { max-width:760px; line-height:1.75; }
 .ev-agent-guide h2 { margin:28px 0 10px; font-size:21px; }
 .ev-agent-guide ul { padding-left:22px; }

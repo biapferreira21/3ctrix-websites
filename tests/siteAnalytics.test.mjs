@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyticsPath, analyticsDetails } from "../src/lib/site-analytics.ts";
+import { analyticsPath, analyticsDetails, sharedAtlasURL } from "../src/lib/site-analytics.ts";
 import {
   collectAnalytics,
   analyticsReport,
@@ -26,6 +26,15 @@ const item = (action = "page_view", details = {}) => ({
   action,
   path: "/events",
   ...details,
+});
+test("campaign attribution accepts only known identifiers and leaves private and external share links unchanged", () => {
+  assert.deepEqual(analyticsDetails("page_view", {source:"linkedin", medium:"social", campaign:"atlas-ai-usa", email:"private@example.com"}), {source:"linkedin", medium:"social", campaign:"atlas-ai-usa"});
+  for (const invalid of [{source:"private@example.com",medium:"email",campaign:"atlas-ai-usa"},{source:"linkedin",medium:"social",campaign:"private-person"}]) assert.deepEqual(analyticsDetails("page_view", invalid), {});
+  const shared = new URL(sharedAtlasURL("https://3ctrix.com/events?category=AI", "whatsapp"));
+  assert.equal(shared.searchParams.get("category"), "AI");
+  assert.equal(shared.searchParams.get("utm_campaign"), "atlas-share");
+  assert.equal(shared.searchParams.get("utm_source"), "whatsapp");
+  for (const url of ["https://3ctrix.com/events/shared/private-token", "https://3ctrix.com/events/account", "https://example.com/events", "not a URL"]) assert.equal(sharedAtlasURL(url,"friends"),url);
 });
 test("measurement excludes private routes, query strings, tokens and arbitrary properties", () => {
   for (const path of [

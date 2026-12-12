@@ -14,6 +14,28 @@ export const analyticsActions = [
   "signup",
 ] as const;
 export type AnalyticsAction = (typeof analyticsActions)[number];
+// Only studio-owned campaign identifiers are collected. Arbitrary UTM values
+// can contain personal data and must never enter the analytics store.
+export const analyticsCampaigns = ["atlas-ai-europe", "atlas-ai-usa", "atlas-ai-sf", "atlas-launch", "atlas-share"] as const;
+export function analyticsCampaign(input: Record<string, unknown>) {
+  const source = input.source, medium = input.medium, campaign = input.campaign;
+  if (
+    typeof source !== "string" || !["linkedin", "newsletter", "partner", "whatsapp", "instagram", "friends"].includes(source) ||
+    typeof medium !== "string" || !["social", "email", "referral"].includes(medium) ||
+    !analyticsCampaigns.includes(campaign as (typeof analyticsCampaigns)[number])
+  ) return {};
+  return { source, medium, campaign: campaign as string };
+}
+export function sharedAtlasURL(value: string, channel: "friends" | "whatsapp" | "email") {
+  try {
+    const url = new URL(value);
+    if (url.origin !== "https://3ctrix.com" || !url.pathname.startsWith("/events") || !analyticsPath(url.pathname)) return value;
+    url.searchParams.set("utm_source", channel === "email" ? "friends" : channel);
+    url.searchParams.set("utm_medium", channel === "email" ? "email" : channel === "whatsapp" ? "social" : "referral");
+    url.searchParams.set("utm_campaign", "atlas-share");
+    return url.toString();
+  } catch { return value; }
+}
 export function analyticsPath(value: unknown): string | null {
   if (
     typeof value !== "string" ||
@@ -41,6 +63,7 @@ export function analyticsDetails(
   input: Record<string, unknown>,
 ) {
   const details: Record<string, string | number> = {};
+  if (action === "page_view") Object.assign(details, analyticsCampaign(input));
   if (action === "search" || action === "search_empty") {
     details.query = analyticsText(input.query);
     details.results = Math.max(

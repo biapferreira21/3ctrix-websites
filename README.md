@@ -358,7 +358,8 @@ analytics access. The dashboard has Today/7/30/90-day ranges and no sample data.
 
 The small root client batches up to 20 actions and uses a first-party keepalive
 request with credentials omitted. It creates no analytics cookie or browser
-storage and sends no account fields, full referrer URLs or URL query parameters.
+storage and sends no account fields, full referrer URLs or raw URL query strings.
+Known studio campaign labels are allowlisted separately.
 Private account/management/analytics/plan routes are excluded. Both client and
 server respect DNT/GPC; obvious bots are ignored. Search text is redacted before
 sending and again on the server. An independent server-only
@@ -377,6 +378,33 @@ Validation: `node --experimental-strip-types --test tests/siteAnalytics.test.mjs
 `EVENTS_TEST_URL=http://127.0.0.1:3000 node tests/siteAnalytics.browser.mjs`.
 The browser fixture mocks reports and account state; its numeric examples never
 enter the production database. It intercepts all measurement requests.
+
+## Organic discovery and growth measurement
+
+Three focused AI entry pages (`/events/ai-europe`, `/events/ai-usa`,
+`/events/ai-san-francisco`) use the same live catalogue, real pagination, canonical
+metadata, ItemList schema and sitemap as existing collections. They exclude ended
+editions, retain undated listings, and sort by next date. No empty guide is emitted.
+Europe includes countries outside the EU and is labelled as Europe. There is no
+automatic cross-product of thin keyword pages. Search also recognises `websummit`.
+
+The private analytics report adds daily estimates of people taking useful actions
+(save/calendar/official site/rating/share), and studio campaign arrivals with
+same-UTC-day subsequent actions. It accepts only the known source, medium and
+campaign identifiers in `site-analytics.ts`; arbitrary UTM text is discarded on
+both client and server. Share buttons tag public Atlas links, preserving their
+filters; private plan/account URLs and third-party links are unchanged. No new
+cookie, browser storage, user ID, retention period or email automation is added.
+These are daily estimates, not unique WAU/MAU or causal conversion attribution.
+
+The database migration replaces only the existing owner-checked report function;
+its service-role-only grants remain in effect. Validate with
+`tests/growthAnalytics.schema.sql` (transaction and rollback).
+
+The zero-budget acquisition plan, baseline, tracked links and unposted draft
+materials are in `content/growth/organic-launch.md`. No outreach or newsletter
+campaign has been sent. Search Console still needs owner verification; search
+indexing, recommendations and user growth are not guaranteed by these changes.
 
 ## Website prototype image efficiency
 

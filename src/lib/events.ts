@@ -279,6 +279,7 @@ export function filterEvents(
   };
   const query =
     normalize(f.search.trim())
+      .replace(/\bwebsummit\b/g, "web summit")
       .replace(/nova iorque/g, "new york")
       .replace(/cidade do cabo/g, "cape town")
       .replace(/cidade do mexico/g, "mexico city")

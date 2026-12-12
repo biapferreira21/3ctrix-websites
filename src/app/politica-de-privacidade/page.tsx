@@ -101,7 +101,9 @@ export default function PrivacyPolicyPage() {
           UTC day; raw IP addresses and browser strings are not saved in the
           analytics database. Counts are approximate and do not identify a
           person across days. We store the page path without query parameters,
-          referrer domain, device category and country. Do Not Track and Global
+          referrer domain, device category and country. For studio links, we
+          also record known campaign, source and medium labels; arbitrary
+          campaign text and full query strings are discarded. Do Not Track and Global
           Privacy Control disable measurement. Records are private to the
           studio owner, stored in Supabase in Frankfurt and deleted after 90
           days by a daily retention task. Earlier anonymous click records in

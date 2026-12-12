@@ -22,6 +22,7 @@ export default async function Browse() {
         {(
           [
             ["category", "By topic"],
+            ["guide", "Start with a shortlist"],
             ["city", "By city"],
             ["month", "By month"],
           ] as const

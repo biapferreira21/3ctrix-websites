@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { trackSiteAction } from "@/lib/site-analytics.client";
+import { sharedAtlasURL } from "@/lib/site-analytics";
 import { Share2, Copy, MessageCircle, Mail, X } from "lucide-react";
 export function EventShare({
   url,
@@ -21,7 +22,7 @@ export function EventShare({
     setMessage("");
     if (navigator.share) {
       try {
-        await navigator.share({ title, text, url });
+        await navigator.share({ title, text, url: sharedAtlasURL(url, "friends") });
         trackSiteAction("share", { value: "native" });
         return;
       } catch (e) {
@@ -32,7 +33,7 @@ export function EventShare({
   }
   async function copy() {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(sharedAtlasURL(url, "friends"));
       trackSiteAction("share", { value: "copy" });
       setMessage("Link copied");
     } catch {
@@ -60,7 +61,7 @@ export function EventShare({
             Copy link
           </button>
           <a
-            href={"https://wa.me/?text=" + encodeURIComponent(text + " " + url)}
+            href={"https://wa.me/?text=" + encodeURIComponent(text + " " + sharedAtlasURL(url, "whatsapp"))}
             onClick={() => trackSiteAction("share", { value: "WhatsApp" })}
             target="_blank"
             rel="noopener noreferrer"
@@ -72,7 +73,7 @@ export function EventShare({
             onClick={() => trackSiteAction("share", { value: "email" })}
             href={
               "mailto:?" +
-              new URLSearchParams({ subject: title, body: text + "\n\n" + url })
+              new URLSearchParams({ subject: title, body: text + "\n\n" + sharedAtlasURL(url, "email") })
             }
           >
             <Mail size={15} />

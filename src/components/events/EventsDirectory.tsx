@@ -640,9 +640,8 @@ export function EventsDirectory({
               </span>
             </h1>
             <p>
-              The people, places and conversations moving technology forward.
-              <br className="ev-desktop-break" /> Explore your world. Make your
-              next connection.
+              Discover AI, crypto and technology events.
+              <br className="ev-desktop-break" /> Compare dates. Save your favourites. Plan together.
             </p>
           </div>
           <div className="ev-hero-stat ev-pastel-stat">
@@ -1369,6 +1368,8 @@ export function EventsDirectory({
             Sources & methodology
           </button>
           <Link href="/events/browse">Browse events</Link>
+          <Link href="/events/ai-usa">AI in the USA</Link>
+          <Link href="/events/ai-europe">AI in Europe</Link>
           <Link href="/events/guide">For agents & feeds</Link>
           <span>
             Catalogue updated ·{" "}

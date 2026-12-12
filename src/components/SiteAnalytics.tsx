@@ -8,7 +8,12 @@ export function SiteAnalytics() {
   useEffect(() => {
     if (path !== lastPath) {
       lastPath = path;
-      trackSiteAction("page_view");
+      const query = new URLSearchParams(window.location.search);
+      trackSiteAction("page_view", {
+        source: query.get("utm_source"),
+        medium: query.get("utm_medium"),
+        campaign: query.get("utm_campaign"),
+      });
     }
   }, [path]);
   useEffect(() => {

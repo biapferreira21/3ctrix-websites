@@ -83,6 +83,7 @@ test("search uses word prefixes and Portuguese synonyms, without Asia/media subs
   for (const [a, b] of [
     ["Lisboa", "Lisbon"],
     ["Munique", "Munich"],
+    ["websummit", "Web Summit"],
   ])
     assert.deepEqual(
       filterEvents(events, { ...initialEventFilters, search: a }).map(

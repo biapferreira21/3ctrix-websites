@@ -11,7 +11,8 @@ import {
   discoveryPageURL,
   DISCOVERY_SITE,
 } from "@/lib/event-discovery";
-import type { EventCollection, EventSummary } from "@/lib/event-pages";
+import { discoveryGuides, guideExplorerURL, type EventCollection, type EventSummary } from "@/lib/event-pages";
+import { EventShare } from "./EventShare";
 export function EventCollectionPage({
   collection,
   events,
@@ -25,10 +26,11 @@ export function EventCollectionPage({
   page?: number;
   path: string;
 }) {
+  const guide = discoveryGuides.find((g) => "/events/" + g.slug === path);
   const items = events
     .filter((e) => !e.start || (e.end || e.start) >= asOf)
     .sort((a, b) =>
-      collection.type === "month"
+      collection.type === "month" || collection.type === "guide"
         ? (a.start || "9999").localeCompare(b.start || "9999") ||
           a.name.localeCompare(b.name)
         : compareEventIndex(a, b, asOf),
@@ -52,10 +54,19 @@ export function EventCollectionPage({
         <span>{collection.title}</span>
       </nav>
       <h1>{collection.title}</h1>
-      <p>{collection.description}</p>
+      <p>{guide?.note || collection.description}</p>
       <p className="ev-collection-count">
         {eventCount(items.length)} · Upcoming, ongoing and dates TBA
       </p>
+      {guide && (
+        <div className="ev-guide-intro">
+          <div className="ev-detail-actions">
+            <Link href={guideExplorerURL(guide)} className="ev-primary">Explore map & filters</Link>
+            <EventShare url={DISCOVERY_SITE + path} title={guide.title} text="Find an event. Make a plan together." label="Share this shortlist" />
+          </div>
+          <p className="ev-date-state">Next dates first · Undated events last</p>
+        </div>
+      )}
       <div className="ev-landing-list">
         {shown.map((e) => (
           <Link prefetch={false} key={e.id} href={eventPath(e)}>
@@ -65,7 +76,11 @@ export function EventCollectionPage({
                 .filter(Boolean)
                 .join(", ") || "Location TBA"}
             </span>
-            <span>{dateLabel(e)}</span>
+            <span>
+              {dateLabel(e)}
+              {guide && e.start && e.dateStatus !== "confirmed" &&
+                (e.dateStatus === "provisional" ? " · Provisional" : " · Needs confirmation")}
+            </span>
             <small>
               {e.topics.join(" · ")} · Index {reach(e).score}/100
             </small>
@@ -95,6 +110,12 @@ export function EventCollectionPage({
           </Link>
         )}
       </nav>
+      {(guide || path === "/events/ai") && (
+        <nav className="ev-browse-links ev-guide-related" aria-label="More event shortlists">
+          {discoveryGuides.filter((g) => g.slug !== guide?.slug).map((g) => <Link key={g.slug} href={"/events/" + g.slug}>{g.title}</Link>)}
+          <Link href="/events/browse">Browse all destinations & topics</Link>
+        </nav>
+      )}
     </>
   );
 }

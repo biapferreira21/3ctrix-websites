@@ -4,8 +4,8 @@ import Link from "next/link";
 import { ArrowLeft, RefreshCw, BarChart3 } from "lucide-react";
 import { useEventAccount } from "./EventAccount";
 import "./site-analytics.css";
-type Row = { label: string; count: number; empty?: number };
-type Day = { day: string; pageviews: number; visitors: number };
+type Row = { label: string; count: number; empty?: number; active?: number };
+type Day = { day: string; pageviews: number; visitors: number; active?: number };
 type Report = {
   days: number;
   since: string;
@@ -13,6 +13,8 @@ type Report = {
   startedAt: string | null;
   pageviews: number;
   visitors: number;
+  active?: number;
+  campaigns?: Row[];
   daily: Day[];
   pages: Row[];
   sources: Row[];
@@ -81,6 +83,7 @@ function Breakdown({
                 </span>
                 <b>{number(x.count)}</b>
               </div>
+              {x.active !== undefined && <small>{number(x.active)} estimated daily visitors took action</small>}
               <div className="sa-bar" aria-hidden="true">
                 <i style={{ width: `${(100 * x.count) / max}%` }} />
               </div>
@@ -245,7 +248,8 @@ export function SiteAnalyticsDashboard() {
         <>
           <div className="sa-stats">
             {[
-              ["Estimated visitors", report.visitors],
+              ["Estimated daily visitors (sum)", report.visitors],
+              ["Visitors taking action (daily sum)", report.active || 0],
               ["Page views", report.pageviews],
               ["Website clicks", count("website")],
               ["Calendar actions", count("calendar")],
@@ -259,8 +263,11 @@ export function SiteAnalyticsDashboard() {
           </div>
           <p className="sa-note">
             Visitors are daily estimates, added across this period. Returning
-            people can count again on another day or device. Bots, opted-out
-            browsers and private pages are excluded.
+            people can count again on another day or device. Taking action means
+            saving, sharing, rating, opening an official site or using the calendar;
+            this is not a monthly active-user count. Bots, opted-out
+            browsers and private pages are excluded. Campaign actions use a
+            same-day estimate after arrival, without tracking people across days.
           </p>
           {!report.startedAt && (
             <p className="sa-empty">
@@ -271,6 +278,7 @@ export function SiteAnalyticsDashboard() {
           <TrafficChart rows={report.daily} />
           <div className="sa-grid">
             <Breakdown title="Traffic sources (page views)" rows={report.sources} />
+            <Breakdown title="Campaign arrivals & actions" rows={report.campaigns || []} />
             <Breakdown title="Devices (page views)" rows={report.devices} />
             <Breakdown title="Countries (page views)" rows={report.countries} country />
             <Breakdown title="Actions" rows={report.actions} />
