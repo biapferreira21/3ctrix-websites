@@ -46,7 +46,7 @@ export async function generateMetadata({
         "application/rss+xml": "/events/feed.xml",
       },
     },
-    robots: { index, follow: true },
+    robots: { index, follow: true, "max-image-preview": "large" },
     openGraph: {
       title,
       description,

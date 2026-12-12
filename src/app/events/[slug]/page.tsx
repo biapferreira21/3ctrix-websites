@@ -62,7 +62,7 @@ export async function generateMetadata({
     title,
     description,
     alternates: { canonical: url },
-    robots: { index: indexableDirectoryQuery(query), follow: true },
+    robots: { index: indexableDirectoryQuery(query), follow: true, "max-image-preview": "large" },
     openGraph: {
       type: "website",
       title,
