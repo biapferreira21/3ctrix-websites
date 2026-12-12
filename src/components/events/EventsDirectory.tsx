@@ -5,6 +5,7 @@ import { EventCodes } from "./EventCodes";
 import { directoryState } from "@/lib/event-discovery";
 import { EventShare } from "./EventShare";
 import { EventInstall } from "./EventInstall";
+import { EventDiscoveryTools } from "./EventDiscoveryTools";
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -193,6 +194,8 @@ export function EventsDirectory({
     [catalogueData, summaries],
   );
   const viewsNav = useRef<HTMLElement>(null);
+  const mapPanel = useRef<HTMLDivElement>(null);
+  const [surprise, setSurprise] = useState<DirectoryEvent | null>(null);
   const [view, setView] = useState<View>(initialState?.view || "ranking"),
     [filters, setFilters] = useState(initialState?.filters || initialFilters),
     [sort, setSort] = useState(initialState?.sort || "reach"),
@@ -311,7 +314,20 @@ export function EventsDirectory({
   useEffect(() => {
     setPlace(null);
     setDay(null);
+    setSurprise(null);
   }, [filters, sort]);
+  useEffect(() => {
+    if (!surprise) return;
+    const frame = requestAnimationFrame(() =>
+      mapPanel.current?.scrollIntoView({
+        block: "start",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [surprise]);
   useEffect(() => {
     setMapLimit(60);
   }, [place, filters]);
@@ -642,7 +658,8 @@ export function EventsDirectory({
             </h1>
             <p>
               Discover AI, crypto and technology events.
-              <br className="ev-desktop-break" /> Compare dates. Save your favourites. Plan together.
+              <br className="ev-desktop-break" /> Compare dates. Save your
+              favourites. Plan together.
             </p>
           </div>
           <div className="ev-hero-stat ev-pastel-stat">
@@ -1003,6 +1020,19 @@ export function EventsDirectory({
                     </label>
                   )}
                 </div>
+                <div ref={mapPanel} className="ev-explore-area">
+                  <EventDiscoveryTools
+                    events={filtered}
+                    allEvents={data}
+                    surprise={surprise}
+                    today={today}
+                    onSurprise={(event) => {
+                      setPlace(null);
+                      setView("map");
+                      setSurprise(event);
+                    }}
+                  />
+                </div>
                 {!filtered.length ? (
                   <div className="ev-empty">
                     <Search size={25} />
@@ -1071,6 +1101,7 @@ export function EventsDirectory({
                             onPlace={setPlace}
                             onEvent={openEvent}
                             selectedPlace={place}
+                            focusEvent={surprise}
                           />
                           <div className="ev-map-caption">
                             <span>

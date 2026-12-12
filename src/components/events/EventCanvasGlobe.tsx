@@ -15,13 +15,18 @@ import {
   geoPath,
   type GeoPermissibleObjects,
 } from "d3-geo";
-import { clusterLocations, type MapCluster } from "@/lib/event-map";
+import {
+  clusterLocations,
+  globeEase,
+  interpolateGlobePosition,
+  type MapCluster,
+} from "@/lib/event-map";
 import { categoryColors, type DirectoryEvent } from "@/lib/events";
 
 export type CanvasGlobeHandle = {
   zoom(factor: number): void;
   reset(): void;
-  focus(lat: number, lon: number): void;
+  focus(lat: number, lon: number, animate?: boolean): void;
 };
 type Props = {
   groups: [string, DirectoryEvent[]][];
@@ -46,6 +51,11 @@ export const EventCanvasGlobe = forwardRef<CanvasGlobeHandle, Props>(
       canvas = useRef<HTMLCanvasElement>(null);
     const view = useRef(initialView()),
       redraw = useRef(() => {});
+    const flight = useRef<{
+      from: ReturnType<typeof initialView>;
+      to: ReturnType<typeof initialView>;
+      start: number;
+    } | null>(null);
     const callbacks = useRef({ onSelect, onReady });
     const select = useRef<(name: string) => void>(() => {});
     const [labels, setLabels] = useState<Label[]>([]),
@@ -58,15 +68,30 @@ export const EventCanvasGlobe = forwardRef<CanvasGlobeHandle, Props>(
       ref,
       () => ({
         zoom(factor) {
+          flight.current = null;
           view.current.zoom = clamp(view.current.zoom / factor, 0.75, 10);
           redraw.current();
         },
         reset() {
+          flight.current = null;
           view.current = initialView();
           redraw.current();
         },
-        focus(lat, lon) {
-          view.current = { lat, lon, zoom: 3 };
+        focus(lat, lon, animate = false) {
+          const to = { lat, lon, zoom: 3 };
+          if (
+            animate &&
+            !matchMedia("(prefers-reduced-motion: reduce)").matches
+          )
+            flight.current = {
+              from: { ...view.current },
+              to,
+              start: performance.now(),
+            };
+          else {
+            flight.current = null;
+            view.current = to;
+          }
           redraw.current();
         },
       }),
@@ -97,6 +122,15 @@ export const EventCanvasGlobe = forwardRef<CanvasGlobeHandle, Props>(
       const draw = () => {
         frame = 0;
         if (disposed || !world || !width || !height) return;
+        if (flight.current) {
+          const { from, to, start } = flight.current,
+            progress = (performance.now() - start) / 850;
+          view.current = {
+            ...interpolateGlobePosition(from, to, progress),
+            zoom: from.zoom + (to.zoom - from.zoom) * globeEase(progress),
+          };
+          if (progress >= 1) flight.current = null;
+        }
         const { lat, lon, zoom } = view.current,
           radius = Math.min(width, height) * 0.44 * zoom;
         projection
@@ -207,6 +241,7 @@ export const EventCanvasGlobe = forwardRef<CanvasGlobeHandle, Props>(
           if (visible.length === 14) break;
         }
         setLabels(visible);
+        if (flight.current) frame = requestAnimationFrame(draw);
       };
       const schedule = () => {
         if (!frame && !disposed) frame = requestAnimationFrame(draw);
@@ -225,6 +260,7 @@ export const EventCanvasGlobe = forwardRef<CanvasGlobeHandle, Props>(
       observer.observe(surface);
       resize();
       const choose = (c: MapCluster<DirectoryEvent>) => {
+        flight.current = null;
         if (c.places.length > 1 && view.current.zoom < 10) {
           view.current = {
             lat: c.lat,
@@ -247,6 +283,7 @@ export const EventCanvasGlobe = forwardRef<CanvasGlobeHandle, Props>(
         return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
       };
       const pointerDown = (e: PointerEvent) => {
+        flight.current = null;
         surface.setPointerCapture(e.pointerId);
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (pointers.size > 1) {
@@ -305,6 +342,7 @@ export const EventCanvasGlobe = forwardRef<CanvasGlobeHandle, Props>(
         if (!pointers.size) pinching = false;
       };
       const wheel = (e: WheelEvent) => {
+        flight.current = null;
         e.preventDefault();
         view.current.zoom = clamp(
           view.current.zoom * Math.exp(-e.deltaY * 0.001),
@@ -344,6 +382,7 @@ export const EventCanvasGlobe = forwardRef<CanvasGlobeHandle, Props>(
         .finally(() => clearTimeout(timeout));
       return () => {
         disposed = true;
+        flight.current = null;
         abort.abort();
         clearTimeout(timeout);
         cancelAnimationFrame(frame);

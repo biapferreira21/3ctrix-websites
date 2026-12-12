@@ -8,6 +8,22 @@ export type MapLocation<T> = {
   items: T[];
 };
 export type MapCluster<T> = MapLocation<T> & { places: string[] };
+export const globeEase = (progress: number) =>
+  1 - (1 - Math.max(0, Math.min(1, progress))) ** 3;
+export function interpolateGlobePosition(
+  from: { lat: number; lon: number },
+  to: { lat: number; lon: number },
+  progress: number,
+) {
+  const wrap = (longitude: number) =>
+    ((((longitude + 180) % 360) + 360) % 360) - 180;
+  const t = globeEase(progress),
+    delta = wrap(to.lon - from.lon);
+  return {
+    lat: from.lat + (to.lat - from.lat) * t,
+    lon: wrap(from.lon + delta * t),
+  };
+}
 /** Fixed screen-space radius: clusters naturally separate as the camera zooms. */
 export function clusterLocations<T>(
   locations: MapLocation<T>[],

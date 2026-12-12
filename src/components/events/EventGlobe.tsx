@@ -4,7 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Minus, Plus, RotateCcw, X } from "lucide-react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { clusterLocations, type MapCluster } from "@/lib/event-map";
+import {
+  clusterLocations,
+  globeEase,
+  interpolateGlobePosition,
+  type MapCluster,
+} from "@/lib/event-map";
 import { EventCanvasGlobe, type CanvasGlobeHandle } from "./EventCanvasGlobe";
 import {
   categoryColors,
@@ -35,14 +40,17 @@ export default function EventGlobe({
   onPlace,
   onEvent,
   selectedPlace,
+  focusEvent,
 }: {
   events: DirectoryEvent[];
   onPlace: (place: string) => void;
   onEvent: (id: string) => void;
   selectedPlace: string | null;
+  focusEvent?: DirectoryEvent | null;
 }) {
   const clusterPick = useRef<(name: string) => void>(() => {});
   const canvasGlobe = useRef<CanvasGlobeHandle>(null);
+  const flight = useRef<((time: number) => void) | null>(null);
   const [canvasReady, setCanvasReady] = useState(false);
   const mount = useRef<HTMLDivElement>(null),
     controlsRef = useRef<OrbitControls | null>(null),
@@ -246,6 +254,7 @@ export default function EventGlobe({
           countryClusters: MapCluster<DirectoryEvent>[] = [];
         let currentClusters: MapCluster<DirectoryEvent>[] = [];
         const selectCluster = (cluster: MapCluster<DirectoryEvent>) => {
+          flight.current = null;
           if (cluster.places.length > 1 && camera.position.length() > 1.85) {
             camera.position.copy(
               point(
@@ -361,7 +370,7 @@ export default function EventGlobe({
         let lastLabelUpdate = 0,
           lastLabelKey = "";
         const updateLabels = (time: number) => {
-          if (time - lastLabelUpdate < 80) return;
+          if (time - lastLabelUpdate < 80) return false;
           lastLabelUpdate = time;
           const visible: {
             name: string;
@@ -404,6 +413,7 @@ export default function EventGlobe({
             lastLabelKey = key;
             setLabels(visible);
           }
+          return true;
         };
         const raycaster = new THREE.Raycaster(),
           mouse = new THREE.Vector2();
@@ -432,6 +442,7 @@ export default function EventGlobe({
               : undefined;
         };
         const pointerDown = (e: PointerEvent) => {
+          flight.current = null;
           pointers.add(e.pointerId);
           if (pointers.size > 1) multiTouch = true;
           down = { x: e.clientX, y: e.clientY, label: labelAt(e) };
@@ -473,6 +484,7 @@ export default function EventGlobe({
           e.preventDefault();
           if (disposed) return;
           setFailed(true);
+          flight.current = null;
           setLabels([]);
           setHover("");
           cancelAnimationFrame(frame);
@@ -484,12 +496,17 @@ export default function EventGlobe({
         root!.addEventListener("pointerup", pointerUp);
         root!.addEventListener("pointercancel", pointerCancel);
         root!.addEventListener("pointermove", pointerMove);
+        const cancelFlight = () => {
+          flight.current = null;
+        };
+        root!.addEventListener("wheel", cancelFlight, { passive: true });
         renderer.domElement.addEventListener("webglcontextlost", contextLost);
         renderer.domElement.addEventListener(
           "webglcontextrestored",
           contextRestored,
         );
-        let visible = true;
+        let visible = true,
+          labelsPending = false;
         const visibility = () => {
           visible = !document.hidden;
         };
@@ -498,6 +515,7 @@ export default function EventGlobe({
           if (disposed) return;
           frame = requestAnimationFrame(draw);
           if (visible) {
+            flight.current?.(performance.now());
             controls.rotateSpeed = Math.max(
               0.02,
               Math.min(0.45, (camera.position.length() - 1.6) * 0.18),
@@ -506,9 +524,10 @@ export default function EventGlobe({
             if (dirty) {
               updateMarkers();
               renderer!.render(scene, camera);
-              updateLabels(performance.now());
+              labelsPending = true;
               dirty = false;
             }
+            if (labelsPending) labelsPending = !updateLabels(performance.now());
           }
         };
         draw();
@@ -519,6 +538,7 @@ export default function EventGlobe({
           root!.removeEventListener("pointerup", pointerUp);
           root!.removeEventListener("pointercancel", pointerCancel);
           root!.removeEventListener("pointermove", pointerMove);
+          root!.removeEventListener("wheel", cancelFlight);
           renderer!.domElement.removeEventListener(
             "webglcontextlost",
             contextLost,
@@ -538,6 +558,7 @@ export default function EventGlobe({
     void init();
     return () => {
       disposed = true;
+      flight.current = null;
       abort.abort();
       clearTimeout(dataTimeout);
       cancelAnimationFrame(frame);
@@ -550,7 +571,39 @@ export default function EventGlobe({
       cameraRef.current = null;
     };
   }, [groups, attempt]);
+  useEffect(() => {
+    if (!focusEvent?.coordinates) return;
+    const [lat, lon] = focusEvent.coordinates;
+    if (failed) {
+      if (canvasReady) canvasGlobe.current?.focus(lat, lon, true);
+      return;
+    }
+    const camera = cameraRef.current;
+    if (!ready || !camera) return;
+    const distance = camera.position.length();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      camera.position.copy(point(lat, lon, 2.7));
+      controlsRef.current?.update();
+      return;
+    }
+    const from = {
+        lat: THREE.MathUtils.radToDeg(Math.asin(camera.position.y / distance)),
+        lon: THREE.MathUtils.radToDeg(
+          -Math.atan2(camera.position.z, camera.position.x),
+        ),
+      },
+      start = performance.now();
+    flight.current = (time) => {
+      const progress = (time - start) / 850,
+        p = interpolateGlobePosition(from, { lat, lon }, progress);
+      camera.position.copy(
+        point(p.lat, p.lon, distance + (2.7 - distance) * globeEase(progress)),
+      );
+      if (progress >= 1) flight.current = null;
+    };
+  }, [focusEvent, ready, failed, canvasReady]);
   const zoom = (factor: number) => {
+    flight.current = null;
     if (failed) {
       canvasGlobe.current?.zoom(factor);
       return;
@@ -623,6 +676,7 @@ export default function EventGlobe({
           type="button"
           aria-label="Reset globe"
           onClick={() => {
+            flight.current = null;
             if (failed) {
               canvasGlobe.current?.reset();
               return;
@@ -679,6 +733,7 @@ export default function EventGlobe({
           value={selectedPlace || ""}
           onChange={(e) => {
             if (e.target.value) {
+              flight.current = null;
               onPlace(e.target.value);
               setActivePlace(e.target.value);
               setActiveItems(null);
