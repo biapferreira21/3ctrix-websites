@@ -4,7 +4,7 @@ import {
   eventPath,
   normalize,
   type DirectoryEvent,
-} from "./events";
+} from "./events.ts";
 export const SITE = "https://3ctrix.com";
 export const slugify = (s: string) =>
   normalize(s)
@@ -23,6 +23,7 @@ export type EventSummary = Pick<
   | "topics"
   | "dateStatus"
   | "reachIndex"
+  | "rating"
 >;
 export type EventCollection = {
   slug: string;
@@ -145,11 +146,50 @@ export function eventSchema(e: DirectoryEvent) {
     e.format === "Online"
       ? { "@type": "VirtualLocation", url: e.website || SITE + eventPath(e) }
       : undefined;
+  const url = SITE + eventPath(e);
+  if (!e.start || e.dateStatus !== "confirmed" || (!virtual && !place))
+    return {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "@id": url + "#page",
+      url,
+      name: e.name,
+      description: eventDescription(e),
+      inLanguage: "en",
+      dateModified: e.updatedAt,
+      about: {
+        "@type": "Thing",
+        name: e.name,
+        ...(e.website ? { sameAs: e.website } : {}),
+      },
+    };
+  const price = e.details?.priceFrom;
+  const ticketURL = e.details?.ticketURL || e.editorial?.ticketURL;
+  const offer =
+    price &&
+    ticketURL &&
+    Number.isFinite(price.amount) &&
+    price.amount >= 0 &&
+    /^[A-Z]{3}$/.test(price.currency) &&
+    (!price.validUntil ||
+      price.validUntil >= new Date().toISOString().slice(0, 10))
+      ? {
+          "@type": "Offer",
+          url: ticketURL,
+          price: price.amount,
+          priceCurrency: price.currency,
+          ...(price.validUntil ? { validThrough: price.validUntil } : {}),
+        }
+      : undefined;
   return {
     "@context": "https://schema.org",
     "@type": "Event",
+    "@id": url + "#event",
     name: e.name,
-    description: eventDescription(e),
+    description: e.description || eventDescription(e),
+    keywords: e.topics.join(", "),
+    ...(e.website ? { sameAs: e.website } : {}),
+    ...(offer ? { offers: offer } : {}),
     url: SITE + eventPath(e),
     image: SITE + "/api/events/og/" + e.slug + "?v=" + (e.contentVersion || 1),
     ...(e.start
@@ -158,7 +198,14 @@ export function eventSchema(e: DirectoryEvent) {
           endDate: e.details?.endsAt || e.end || e.start,
         }
       : {}),
-    ...(virtual || place ? { location: virtual || place } : {}),
+    ...(virtual || place
+      ? {
+          location:
+            e.format === "Hybrid" && place && e.website
+              ? [place, { "@type": "VirtualLocation", url: e.website }]
+              : virtual || place,
+        }
+      : {}),
     ...(["Online", "Hybrid", "In person"].includes(e.format)
       ? {
           eventAttendanceMode:

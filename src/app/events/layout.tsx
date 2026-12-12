@@ -1,4 +1,5 @@
 import { EventAccountProvider } from "@/components/events/EventAccount";
+import "./events.css";
 export default function EventsLayout({
   children,
 }: {

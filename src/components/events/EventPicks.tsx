@@ -3,14 +3,24 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Copy, Check, ArrowUpRight } from "lucide-react";
-import { compareEventPicks, hasActiveEventCode, visiblePick } from "@/lib/event-offers";
+import {
+  compareEventPicks,
+  hasActiveEventCode,
+  visiblePick,
+} from "@/lib/event-offers";
 import {
   dateLabel,
   eventPath,
   todayISO,
   type DirectoryEvent,
 } from "@/lib/events";
-export function EventCodeButton({ code, showCode = false }: { code: string; showCode?: boolean }) {
+export function EventCodeButton({
+  code,
+  showCode = false,
+}: {
+  code: string;
+  showCode?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -34,8 +44,15 @@ export function EventCodeButton({ code, showCode = false }: { code: string; show
       }}
     >
       {showCode && <code>{code}</code>}
-      {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
-      <span className={showCode && !copied && !failed ? "sr-only" : undefined} aria-live="polite">
+      {copied ? (
+        <Check size={14} aria-hidden />
+      ) : (
+        <Copy size={14} aria-hidden />
+      )}
+      <span
+        className={showCode && !copied && !failed ? "sr-only" : undefined}
+        aria-live="polite"
+      >
         {copied ? "Copied" : failed ? "Select the code to copy" : "Copy code"}
       </span>
     </button>
@@ -128,7 +145,7 @@ export function EventPicks({
   events: DirectoryEvent[];
   loading: boolean;
   error: string;
-  onRetry: () => void;
+  onRetry?: () => void;
 }) {
   const picks = events
     .filter((e) => visiblePick(e, todayISO()))

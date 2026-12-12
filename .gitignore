@@ -49,3 +49,7 @@ next-env.d.ts
 # Local Cloudflare and Supabase CLI configuration
 /.dev.vars*
 /supabase/.temp/
+
+# Public IndexNow verification assets are generated from the private local key.
+.indexnow-key
+/public/indexnow-*.txt

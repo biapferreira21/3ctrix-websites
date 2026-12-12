@@ -391,3 +391,79 @@ plus the original sprite. The content-hashed path has a one-year immutable cache
 Regenerate with `node scripts/optimise-website-sprite.mjs`. Keep the original PNG
 as source and existing hashed versions for compatibility with cached pages.
 The script does not run during builds or add a runtime image encoder.
+
+## Search and agent discovery
+
+The events landing page now renders its first 30 results from the live catalogue
+on the server, including canonical links, dates and ordinary pagination links.
+The interactive client still loads the full catalogue after hydration; the full
+catalogue is not embedded in landing-page HTML. Server-rendered results remain
+visible if that subsequent refresh fails. Editorial picks are chronological.
+Collections paginate on the server too, rather than serialising every matching
+event into client props. Out-of-range HTML pages return 404. Page-two canonicals
+retain `?page=2`; free-text and custom-filter URLs are `noindex,follow`.
+
+`/events/browse` links topic, city and month collections without requiring scripts.
+`/events/guide`, `/llms.txt` and `/events/openapi.json` document read-only agent
+access. `/events/feed.json` reads the live catalogue, whitelists public fields,
+accepts search/topic/location/date filters, and limits each page to 100 events.
+Its `next` URL supports complete traversal. Date ranges use interval overlap and
+exclude unknown dates. `/events/feed.xml` contains the 100 most recently updated
+upcoming/undated listings. Both feeds return 503 with Retry-After on backend
+failure rather than presenting fabricated empty results. The existing dynamic
+`/events/catalogue.json` remains available for full downloads. No feed exposes
+account records, internal notes, raw follower measurements or commission terms.
+
+Robots rules explicitly permit Google, Bing, OAI-SearchBot and ChatGPT-User while
+preserving the wildcard policy for other agents. Public OG images are allowed
+under the otherwise blocked API path; private UI paths have anchored exclusions
+so conferences with similar names remain crawlable. These are discovery rules,
+not an authentication mechanism. Existing GPTBot/training policy is unchanged.
+Event and collection JSON-LD is present in HTML. Event markup uses known dates
+and locations; uncertain listings use WebPage markup until confirmed. Recorded
+unexpired prices may supply offers, without inventing availability or organisers.
+The directory exposes a Dataset distribution and a paginated CollectionPage.
+
+IndexNow verification is built by `scripts/prepare-indexnow.mjs` from the ignored
+`.indexnow-key` file or the `INDEXNOW_KEY` environment variable. Configure the same
+key for future build environments. Verification files are generated and ignored.
+After publishing, `NODE_USE_ENV_PROXY=1 node scripts/notify-events-indexnow.mjs`
+is a dry run; `--submit` first verifies the published key file, then submits the
+published sitemap URLs to participating IndexNow engines. Acceptance is not proof
+of indexing. Google Search Console verification and sitemap submission require
+access to the property; neither Google ranking nor AI citations are guaranteed.
+
+`tests/eventDiscovery.test.mjs` covers date certainty, overlapping date filters,
+pagination continuity, invalid bounds, public-field projection and honest Event
+markup. Browser validation additionally checks initial HTML with JavaScript off,
+mobile/desktop hydration, page-two links, canonical metadata and public feed XML.
+
+WebMCP is registered by the shared `EventWebMCP` client component on the studio
+homepage and event routes, using the current `document.modelContext` API with a
+legacy navigator fallback. It feature-detects native support and never installs a
+fake browser API. Nine tools provide search, event details/navigation, sign-in
+handoff, session status, and current-user private plan reads/adds/removals. The
+session uses the existing confirmed-email login and HttpOnly cookies. Tool inputs
+never accept passwords, tokens or user IDs, and outputs omit contact details and
+plan-sharing secrets. Existing server authentication, profile, CSRF, ownership and
+rate controls remain authoritative. Public sharing and subjective ratings stay in
+their visible UI controls; no agent tool changes catalogue records or purchases.
+
+`/AGENTS.md` provides when-to-use guidance and an authentication/action workflow.
+`/.well-known/agent-tools.json` is a descriptive discovery manifest, not an A2A
+server or an OAuth authorization server. Native WebMCP requires a supporting
+browser/agent environment; external connectors do not gain remote OAuth access.
+`tests/eventAgentTools.test.mjs` verifies unauthenticated/profile restrictions,
+current-user writes, credential/share-token exclusion and bounded tool inputs.
+The Ora baseline was observed at https://ora.ai/score/3ctrix.com on 11 December
+2026: 37/100, scanned 14 November; authentication was not scored. A new scan is
+needed to measure changes; this implementation does not claim a new rating.
+
+Development uses `initOpenNextCloudflareForDev` in the Next config to supply the
+existing Cloudflare bindings to Next dev. In the managed environment, Node dev
+honours the configured proxy trust; local workerd preview could not reach the
+catalogue, so integration and native WebMCP browser checks were run with Next dev
+and the same live read-only catalogue. Plan/auth writes were intercepted in the
+browser test; no real member account or saved plan was created. Native Chromium
+156 was tested with its WebMCP experimental feature enabled. Ordinary unsupported
+browsers retain the normal UI and public read-only APIs.

@@ -3,6 +3,7 @@ import "./fonts.css";
 import "./globals.css";
 import { siteConfig } from "@/config/site";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
+import { EventWebMCP } from "@/components/events/EventWebMCP";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.siteUrl),
@@ -47,6 +48,13 @@ export default function RootLayout({
     <html lang="en">
       <head>
         <link
+          rel="service-desc"
+          href="/events/openapi.json"
+          type="application/vnd.oai.openapi+json"
+        />
+        <link rel="alternate" href="/llms.txt" type="text/plain" />
+        <link rel="help" href="/AGENTS.md" type="text/markdown" />
+        <link
           rel="preload"
           href="/fonts/83afe278b6a6bb3c-s.woff2"
           as="font"
@@ -69,6 +77,7 @@ export default function RootLayout({
           Skip to main content
         </a>
         {children}
+        <EventWebMCP />
         <SiteAnalytics />
       </body>
     </html>

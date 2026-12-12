@@ -2,6 +2,7 @@
 import { EventAccountControls } from "./EventAccount";
 import { EventPicks, EventLogo } from "./EventPicks";
 import { EventCodes } from "./EventCodes";
+import { directoryState } from "@/lib/event-discovery";
 import { EventShare } from "./EventShare";
 
 import dynamic from "next/dynamic";
@@ -156,7 +157,17 @@ function Reach({ event }: { event: DirectoryEvent }) {
 
 export function EventsDirectory({
   metadataSnapshot,
+  initialContent,
+  initialState,
+  initialStats,
 }: {
+  initialContent?: React.ReactNode;
+  initialState?: ReturnType<typeof directoryState>;
+  initialStats?: {
+    matching: number;
+    total: number;
+    categories: Record<string, number>;
+  };
   metadataSnapshot: {
     snapshotAt: string;
     updatedAt: string;
@@ -175,15 +186,16 @@ export function EventsDirectory({
     [loading, setLoading] = useState(true),
     [attempt, setAttempt] = useState(0);
   const summaries = useEventRatings();
+  const initialVisible = !!initialContent && (loading || !!error);
   const data = useMemo(
     () => withEventRatings(catalogueData, summaries),
     [catalogueData, summaries],
   );
   const viewsNav = useRef<HTMLElement>(null);
-  const [view, setView] = useState<View>("ranking"),
-    [filters, setFilters] = useState(initialFilters),
-    [sort, setSort] = useState("reach"),
-    [page, setPage] = useState(0),
+  const [view, setView] = useState<View>(initialState?.view || "ranking"),
+    [filters, setFilters] = useState(initialState?.filters || initialFilters),
+    [sort, setSort] = useState(initialState?.sort || "reach"),
+    [page, setPage] = useState(initialState?.page || 0),
     [advanced, setAdvanced] = useState(false);
   useEffect(() => {
     const nav = viewsNav.current,
@@ -285,7 +297,11 @@ export function EventsDirectory({
       })
       .catch((e) => {
         if (e.name !== "AbortError") {
-          setError("The catalogue could not be loaded. Please try again.");
+          setError(
+            initialContent
+              ? "Live updates are temporarily unavailable. Showing the loaded listings."
+              : "The catalogue could not be loaded. Please try again.",
+          );
           setLoading(false);
         }
       });
@@ -579,7 +595,13 @@ export function EventsDirectory({
               }}
             >
               <Category name={c} />
-              <span>{loading ? "—" : count(c)}</span>
+              <span>
+                {initialVisible
+                  ? (initialStats?.categories[c] ?? "—")
+                  : loading
+                    ? "—"
+                    : count(c)}
+              </span>
             </button>
           ))}
         </div>
@@ -624,7 +646,13 @@ export function EventsDirectory({
             </p>
           </div>
           <div className="ev-hero-stat ev-pastel-stat">
-            <b>{loading ? "…" : fullNumber(filtered.length)}</b>
+            <b>
+              {initialVisible && initialStats
+                ? fullNumber(initialStats.matching)
+                : loading
+                  ? "…"
+                  : fullNumber(filtered.length)}
+            </b>
             <span>
               {activeFilters ? "matching events" : "upcoming & dates TBA"}
             </span>
@@ -644,11 +672,14 @@ export function EventsDirectory({
                 })}
               </span>
             </small>
-            {!loading && (
+            {(!loading || initialStats) && (
               <small className="ev-catalogue-total">
-                {fullNumber(data.length)} unique{" "}
-                {data.length === 1 ? "event" : "events"} in the full catalogue ·
-                includes past events
+                {fullNumber(initialVisible ? initialStats!.total : data.length)}{" "}
+                unique{" "}
+                {(initialVisible ? initialStats!.total : data.length) === 1
+                  ? "event"
+                  : "events"}{" "}
+                in the full catalogue · includes past events
               </small>
             )}
             <div>
@@ -685,15 +716,21 @@ export function EventsDirectory({
           </div>
         )}
         {view === "picks" ? (
-          <EventPicks
-            events={baseEvents}
-            loading={loading}
-            error={error}
-            onRetry={() => setAttempt((n) => n + 1)}
-          />
+          initialVisible && initialContent ? (
+            initialContent
+          ) : (
+            <EventPicks
+              events={baseEvents}
+              loading={loading && !initialContent}
+              error={error}
+              onRetry={() => setAttempt((n) => n + 1)}
+            />
+          )
         ) : (
           <>
-            {view === "ranking" && !loading && !error && <EventCodes events={baseEvents} />}
+            {view === "ranking" && !loading && !error && (
+              <EventCodes events={baseEvents} />
+            )}
             <div className="ev-toolbar">
               <label className="ev-search">
                 <Search size={18} aria-hidden />
@@ -903,19 +940,27 @@ export function EventsDirectory({
               ))}
             </div>
             {loading ? (
-              <div className="ev-loading" role="status">
-                Loading the events index…
-                <div />
-                <div />
-                <div />
-              </div>
+              initialContent || (
+                <div className="ev-loading" role="status">
+                  Loading the events index…
+                  <div />
+                  <div />
+                  <div />
+                </div>
+              )
             ) : error ? (
-              <div className="ev-empty" role="alert">
-                <p>{error}</p>
-                <button type="button" onClick={() => setAttempt((n) => n + 1)}>
-                  Try again
-                </button>
-              </div>
+              <>
+                {initialContent}
+                <div className="ev-empty" role="alert">
+                  <p>{error}</p>
+                  <button
+                    type="button"
+                    onClick={() => setAttempt((n) => n + 1)}
+                  >
+                    Try again
+                  </button>
+                </div>
+              </>
             ) : (
               <>
                 <div className="ev-results-heading">
@@ -1323,6 +1368,8 @@ export function EventsDirectory({
           <button type="button" onClick={() => setMethod(true)}>
             Sources & methodology
           </button>
+          <Link href="/events/browse">Browse events</Link>
+          <Link href="/events/guide">For agents & feeds</Link>
           <span>
             Catalogue updated ·{" "}
             {dateLabel({
@@ -1333,11 +1380,9 @@ export function EventsDirectory({
         </footer>
         <noscript>
           <p>
-            This explorer needs JavaScript.{" "}
-            <a href="/api/events/catalogue">
-              Download the full public catalogue
-            </a>{" "}
-            to browse the source data.
+            Browse the event links above or{" "}
+            <a href="/events/browse">browse by topic, city and month</a>. The
+            map and interactive filters need JavaScript.
           </p>
         </noscript>
       </main>

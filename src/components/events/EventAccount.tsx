@@ -55,6 +55,11 @@ export function EventAccountProvider({
     setMode(m);
     setOpen(true);
   }, []);
+  useEffect(() => {
+    const show = () => openAccount(user ? "profile" : "login");
+    window.addEventListener("3ctrix:sign-in", show);
+    return () => window.removeEventListener("3ctrix:sign-in", show);
+  }, [openAccount, user]);
   const signOut = useCallback(async () => {
     const r = await fetch("/api/events/account", {
       method: "POST",
@@ -386,14 +391,22 @@ export function EventAccountControls() {
 export function EventAccountPage() {
   const { user, loading, openAccount, signOut } = useEventAccount();
   const [recovery, setRecovery] = useState(false),
+    [requestedSignIn, setRequestedSignIn] = useState(false),
     [message, setMessage] = useState("");
   useEffect(() => {
     const p = new URLSearchParams(location.search);
     setRecovery(p.get("recovery") === "1");
+    setRequestedSignIn(p.get("signin") === "1");
     if (p.get("confirmed") === "1")
       setMessage("Email confirmed. You are signed in.");
     if (p.size) history.replaceState(null, "", "/events/account");
   }, []);
+  useEffect(() => {
+    if (requestedSignIn && !loading) {
+      setRequestedSignIn(false);
+      openAccount(user ? "profile" : "login");
+    }
+  }, [requestedSignIn, loading, user, openAccount]);
   useEffect(() => {
     if (recovery && user) {
       openAccount("password");

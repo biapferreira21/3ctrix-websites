@@ -1,43 +1,53 @@
-"use client";
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   eventCount,
   eventPath,
   dateLabel,
-  todayISO,
   reach,
   compareEventIndex,
 } from "@/lib/events";
-import { useEventRatings } from "./useEventRatings";
-import { withEventRatings } from "@/lib/event-ratings";
+import {
+  eventListSchema,
+  discoveryPageURL,
+  DISCOVERY_SITE,
+} from "@/lib/event-discovery";
 import type { EventCollection, EventSummary } from "@/lib/event-pages";
 export function EventCollectionPage({
   collection,
   events,
   asOf,
+  page = 0,
+  path,
 }: {
   collection: Pick<EventCollection, "type" | "title" | "description">;
   events: EventSummary[];
   asOf: string;
+  page?: number;
+  path: string;
 }) {
-  const [today, setToday] = useState(asOf),
-    [limit, setLimit] = useState(30);
-  useEffect(() => setToday(todayISO()), []);
-  const summaries = useEventRatings();
-  const items = withEventRatings(events, summaries)
-    .filter((e) => !e.start || (e.end || e.start) >= today)
+  const items = events
+    .filter((e) => !e.start || (e.end || e.start) >= asOf)
     .sort((a, b) =>
       collection.type === "month"
         ? (a.start || "9999").localeCompare(b.start || "9999") ||
           a.name.localeCompare(b.name)
-        : compareEventIndex(a, b, today),
+        : compareEventIndex(a, b, asOf),
     );
-
+  const shown = items.slice(page * 30, (page + 1) * 30),
+    url = DISCOVERY_SITE + discoveryPageURL(path, page),
+    schema = eventListSchema(shown, url, collection.title, page * 30);
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
+        }}
+      />
       <nav className="ev-breadcrumb" aria-label="Breadcrumb">
         <Link href="/events">All events</Link>
+        <span>/</span>
+        <Link href="/events/browse">Browse</Link>
         <span>/</span>
         <span>{collection.title}</span>
       </nav>
@@ -47,7 +57,7 @@ export function EventCollectionPage({
         {eventCount(items.length)} · Upcoming, ongoing and dates TBA
       </p>
       <div className="ev-landing-list">
-        {items.slice(0, limit).map((e) => (
+        {shown.map((e) => (
           <Link prefetch={false} key={e.id} href={eventPath(e)}>
             <strong>{e.name}</strong>
             <span>
@@ -68,15 +78,23 @@ export function EventCollectionPage({
           <Link href="/events">Explore all events</Link>.
         </p>
       )}
-      {items.length > limit && (
-        <button
-          className="ev-primary"
-          type="button"
-          onClick={() => setLimit((n) => n + 30)}
-        >
-          Show more events
-        </button>
-      )}
+      <nav className="ev-pagination" aria-label="Collection pages">
+        <span>
+          {items.length ? page * 30 + 1 : 0}–
+          {Math.min((page + 1) * 30, items.length)} of{" "}
+          {items.length.toLocaleString("en-GB")}
+        </span>
+        {page > 0 && (
+          <Link href={discoveryPageURL(path, page - 1)} rel="prev">
+            Previous page
+          </Link>
+        )}
+        {(page + 1) * 30 < items.length && (
+          <Link href={discoveryPageURL(path, page + 1)} rel="next">
+            Next page
+          </Link>
+        )}
+      </nav>
     </>
   );
 }

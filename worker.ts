@@ -16,7 +16,7 @@ const worker = {
     ) {
       try {
         return Response.json((await liveCatalogue(env)).events, {
-          headers: { "Cache-Control": "no-store" },
+          headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Access-Control-Allow-Origin": "*", "Link": '<https://3ctrix.com/events>; rel="canonical"' },
         });
       } catch {
         return Response.json(

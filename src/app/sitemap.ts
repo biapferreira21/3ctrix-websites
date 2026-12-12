@@ -11,6 +11,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ["", 1],
     ["/research", 0.9],
     ["/events", 0.9],
+    ["/events/browse", 0.8],
+    ["/events/guide", 0.6],
     ["/automations", 0.9],
     ["/about", 0.8],
     ["/cv", 0.8],
@@ -22,10 +24,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...routes.map(([path, priority]) => ({
       url: `${siteConfig.siteUrl}${path}`,
       lastModified:
-        path === "/events"
+        path === "/events" || path === "/events/browse"
           ? catalogueMeta.updatedAt
-          : routeDates[(path || "/") as keyof typeof routeDates] ||
-            "2026-12-09",
+          : path === "/events/guide"
+            ? "2026-12-11"
+            : routeDates[(path || "/") as keyof typeof routeDates] ||
+              "2026-12-09",
       changeFrequency: (path ? "monthly" : "weekly") as "monthly" | "weekly",
       priority,
     })),

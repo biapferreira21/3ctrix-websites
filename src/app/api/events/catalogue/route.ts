@@ -8,7 +8,8 @@ export async function GET() {
       await liveCatalogue(getCloudflareContext().env as unknown as PlatformEnv),
       { headers: { "Cache-Control": "no-store" } },
     );
-  } catch {
+  } catch (error) {
+    console.error("Public catalogue request failed", error instanceof Error ? error.message : "Unknown error");
     return Response.json(
       { error: "The catalogue is temporarily unavailable. Please try again." },
       { status: 503, headers: { "Cache-Control": "no-store" } },

@@ -31,6 +31,8 @@ export function EventPageShell({
       </main>
       <footer className="ev-footer">
         <Link href="/events">Explore all events</Link>
+        <Link href="/events/browse">Browse collections</Link>
+        <Link href="/events/guide">For agents & feeds</Link>
         <Link href="/#business-areas">Studio services</Link>
         <Link href="/politica-de-privacidade">Privacy policy</Link>
       </footer>
