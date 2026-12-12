@@ -45,6 +45,7 @@ export default function EventGlobe({
     controlsRef = useRef<OrbitControls | null>(null),
     cameraRef = useRef<THREE.PerspectiveCamera | null>(null),
     [failed, setFailed] = useState(false),
+    [attempt, setAttempt] = useState(0),
     [ready, setReady] = useState(false),
     [hover, setHover] = useState(""),
     [activePlace, setActivePlace] = useState<string | null>(null),
@@ -80,6 +81,7 @@ export default function EventGlobe({
       observer: ResizeObserver | undefined;
     let cleanup = () => {};
     const abort = new AbortController();
+    let dataTimeout: ReturnType<typeof setTimeout> | undefined;
     setFailed(false);
     setReady(false);
     setLabels([]);
@@ -90,7 +92,7 @@ export default function EventGlobe({
           alpha: true,
           powerPreference: "low-power",
         });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
         renderer.setClearColor(0, 0);
         root!.appendChild(renderer.domElement);
         renderer.domElement.setAttribute("aria-hidden", "true");
@@ -98,7 +100,9 @@ export default function EventGlobe({
           camera = new THREE.PerspectiveCamera(36, 1, 0.005, 100);
         camera.position.copy(point(25, 10, 5.4));
         cameraRef.current = camera;
-        const controls = new OrbitControls(camera, renderer.domElement);
+        // Labels and the canvas share a gesture surface. A drag starting on a
+        // location label must rotate the globe just like a drag on a pin.
+        const controls = new OrbitControls(camera, root!);
         controls.enableDamping = !matchMedia("(prefers-reduced-motion: reduce)")
           .matches;
         controls.dampingFactor = 0.075;
@@ -110,12 +114,31 @@ export default function EventGlobe({
         controls.zoomSpeed = 0.75;
         controls.rotateSpeed = 0.45;
         controlsRef.current = controls;
-        cleanup = () => controls.dispose();
+        const disposeScene = () => {
+          controls.dispose();
+          scene.traverse((o) => {
+            if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) {
+              if (o instanceof THREE.InstancedMesh) o.dispose();
+              o.geometry.dispose();
+              const materials = Array.isArray(o.material)
+                ? o.material
+                : [o.material];
+              materials.forEach((material) => {
+                if (material instanceof THREE.MeshBasicMaterial)
+                  material.map?.dispose();
+                material.dispose();
+              });
+            }
+          });
+        };
+        cleanup = disposeScene;
+        dataTimeout = setTimeout(() => abort.abort(), 15000);
         const res = await fetch("/events/countries.geojson", {
           signal: abort.signal,
         });
         if (!res.ok) throw Error("Map data unavailable");
         const world = (await res.json()) as { features: Feature[] };
+        clearTimeout(dataTimeout);
         if (disposed) return;
         const canvas = document.createElement("canvas");
         const width = Math.min(4096, renderer.capabilities.maxTextureSize),
@@ -380,7 +403,12 @@ export default function EventGlobe({
         };
         const raycaster = new THREE.Raycaster(),
           mouse = new THREE.Vector2();
-        let down = { x: 0, y: 0 };
+        let down = { x: 0, y: 0, label: "" },
+          multiTouch = false;
+        const pointers = new Set<number>();
+        const labelAt = (e: PointerEvent) =>
+          (e.target as Element).closest<HTMLElement>("[data-map-place]")
+            ?.dataset.mapPlace || "";
         const intersect = (e: PointerEvent) => {
           const rect = renderer!.domElement.getBoundingClientRect();
           mouse.set(
@@ -400,15 +428,31 @@ export default function EventGlobe({
               : undefined;
         };
         const pointerDown = (e: PointerEvent) => {
-          down = { x: e.clientX, y: e.clientY };
+          pointers.add(e.pointerId);
+          if (pointers.size > 1) multiTouch = true;
+          down = { x: e.clientX, y: e.clientY, label: labelAt(e) };
         };
         const pointerUp = (e: PointerEvent) => {
+          pointers.delete(e.pointerId);
+          if (multiTouch) {
+            if (!pointers.size) multiTouch = false;
+            return;
+          }
           if (Math.hypot(down.x - e.clientX, down.y - e.clientY) > 5) return;
-          const cluster = intersect(e);
+          const cluster = down.label
+            ? currentClusters.find((c) => c.name === down.label)
+            : intersect(e);
           if (cluster) selectCluster(cluster);
         };
+        const pointerCancel = (e: PointerEvent) => {
+          pointers.delete(e.pointerId);
+          if (!pointers.size) multiTouch = false;
+        };
         const pointerMove = (e: PointerEvent) => {
-          const cluster = intersect(e);
+          const label = labelAt(e);
+          const cluster = label
+            ? currentClusters.find((c) => c.name === label)
+            : intersect(e);
           setHover(
             cluster
               ? eventCount(cluster.items.length) +
@@ -423,13 +467,24 @@ export default function EventGlobe({
         };
         const contextLost = (e: Event) => {
           e.preventDefault();
+          if (disposed) return;
           setFailed(true);
+          setLabels([]);
+          setHover("");
           cancelAnimationFrame(frame);
         };
-        renderer.domElement.addEventListener("pointerdown", pointerDown);
-        renderer.domElement.addEventListener("pointerup", pointerUp);
-        renderer.domElement.addEventListener("pointermove", pointerMove);
+        const contextRestored = () => {
+          if (!disposed) setAttempt((n) => n + 1);
+        };
+        root!.addEventListener("pointerdown", pointerDown);
+        root!.addEventListener("pointerup", pointerUp);
+        root!.addEventListener("pointercancel", pointerCancel);
+        root!.addEventListener("pointermove", pointerMove);
         renderer.domElement.addEventListener("webglcontextlost", contextLost);
+        renderer.domElement.addEventListener(
+          "webglcontextrestored",
+          contextRestored,
+        );
         let visible = true;
         const visibility = () => {
           visible = !document.hidden;
@@ -456,33 +511,41 @@ export default function EventGlobe({
         setReady(true);
         cleanup = () => {
           document.removeEventListener("visibilitychange", visibility);
-          controls.dispose();
-          texture.dispose();
-          scene.traverse((o) => {
-            if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) {
-              o.geometry.dispose();
-              const ms = Array.isArray(o.material) ? o.material : [o.material];
-              ms.forEach((m) => m.dispose());
-            }
-          });
+          root!.removeEventListener("pointerdown", pointerDown);
+          root!.removeEventListener("pointerup", pointerUp);
+          root!.removeEventListener("pointercancel", pointerCancel);
+          root!.removeEventListener("pointermove", pointerMove);
+          renderer!.domElement.removeEventListener(
+            "webglcontextlost",
+            contextLost,
+          );
+          renderer!.domElement.removeEventListener(
+            "webglcontextrestored",
+            contextRestored,
+          );
+          disposeScene();
         };
-      } catch (e) {
-        if (!disposed && (e as Error).name !== "AbortError") setFailed(true);
+      } catch {
+        if (!disposed) setFailed(true);
+      } finally {
+        clearTimeout(dataTimeout);
       }
     }
     void init();
     return () => {
       disposed = true;
       abort.abort();
+      clearTimeout(dataTimeout);
       cancelAnimationFrame(frame);
       observer?.disconnect();
       cleanup();
       renderer?.dispose();
+      renderer?.forceContextLoss();
       renderer?.domElement.remove();
       controlsRef.current = null;
       cameraRef.current = null;
     };
-  }, [groups]);
+  }, [groups, attempt]);
   const zoom = (factor: number) => {
     cameraRef.current?.position.multiplyScalar(factor).clampLength(1.72, 7);
     controlsRef.current?.update();
@@ -495,27 +558,52 @@ export default function EventGlobe({
         <span>EVERY IDEA HAS A PLACE.</span>
         <h3>Where will you go next?</h3>
       </div>
-      {!failed && <div className="ev-globe-canvas" ref={mount} />}
+      <div className="ev-globe-canvas" ref={mount} hidden={failed}>
+        <div className="ev-map-labels">
+          {labels.map((label) => (
+            <button
+              type="button"
+              key={label.name}
+              data-map-place={label.name}
+              style={{ left: label.x, top: label.y + 9 }}
+              onClick={(event) => {
+                // Pointer activation is handled with the shared drag surface;
+                // keep Enter/Space and assistive activation available too.
+                if (event.detail === 0) clusterPick.current(label.name);
+              }}
+            >
+              {label.text || label.name.split(",")[0]} <b>{label.count}</b>
+            </button>
+          ))}
+        </div>
+      </div>
       {failed ? (
         <div className="ev-globe-fallback">
           <GlobeFallback />
           <p>
-            The interactive globe is unavailable on this device.
+            We couldn’t load the interactive globe.
             <br />
-            Choose a location below to explore its events.
+            Try again or choose a location below to explore its events.
           </p>
+          <button
+            type="button"
+            className="ev-globe-retry"
+            onClick={() => setAttempt((n) => n + 1)}
+          >
+            Retry globe
+          </button>
         </div>
       ) : !ready ? (
         <div className="ev-globe-loading" role="status">
           Drawing your world…
         </div>
       ) : null}
-      <div className="ev-map-legend">
+      <div className="ev-map-legend" hidden={failed}>
         <span>● City / nearby locations</span>
         <span>◆ Country reference only</span>
         <span>Click grouped pins to zoom</span>
       </div>
-      <div className="ev-globe-controls">
+      <div className="ev-globe-controls" hidden={failed}>
         <button type="button" aria-label="Zoom in" onClick={() => zoom(0.85)}>
           <Plus size={17} />
         </button>
@@ -535,18 +623,6 @@ export default function EventGlobe({
       </div>
       <div className="ev-globe-tooltip" aria-live="polite">
         {hover}
-      </div>
-      <div className="ev-map-labels">
-        {labels.map((label) => (
-          <button
-            type="button"
-            key={label.name}
-            style={{ left: label.x, top: label.y + 9 }}
-            onClick={() => clusterPick.current(label.name)}
-          >
-            {label.text || label.name.split(",")[0]} <b>{label.count}</b>
-          </button>
-        ))}
       </div>
       {activePlace && (
         <section

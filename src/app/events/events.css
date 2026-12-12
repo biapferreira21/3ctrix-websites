@@ -659,6 +659,9 @@
   position: relative;
   overflow: hidden;
 }
+.ev-globe [hidden] {
+  display: none !important;
+}
 .ev-globe-canvas {
   position: absolute;
   inset: 0;
@@ -697,6 +700,7 @@
   overflow: hidden;
   background: #fff9;
   backdrop-filter: blur(8px);
+  z-index: 3;
 }
 .ev-globe-controls button {
   padding: 9px;
@@ -727,6 +731,7 @@
   color: #535d4d;
   display: grid;
   gap: 5px;
+  z-index: 3;
 }
 .ev-place-select select {
   background: #fffc;
@@ -756,6 +761,14 @@
   font-size: 12px;
   color: var(--ev-muted);
   text-align: center;
+}
+.ev-globe-retry {
+  padding: 9px 16px;
+  border: 1px solid #8fa38a;
+  border-radius: 6px;
+  background: #fcfdf9;
+  color: #245b46;
+  font-size: 13px;
 }
 .ev-map-caption {
   display: flex;
@@ -1817,6 +1830,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+  z-index: 1;
 }
 .ev-map-labels > button {
   position: absolute;
@@ -2910,8 +2924,8 @@
 
 .ev-map-legend {
   position: absolute;
-  bottom: 72px;
-  right: 18px;
+  bottom: 84px;
+  left: 24px;
   display: grid;
   gap: 4px;
   padding: 8px 10px;
@@ -2921,7 +2935,11 @@
   font-size: 12px;
   color: #535d4d;
   pointer-events: none;
-  max-width: 230px;
+  max-width: min(230px, calc(100% - 104px));
+  z-index: 2;
+}
+@media (max-width: 640px) {
+  .ev-map-legend { left: 15px; max-width: calc(100% - 88px); }
 }
 .ev-globe-controls button {
   min-width: 36px;
