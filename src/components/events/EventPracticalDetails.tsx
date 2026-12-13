@@ -2,14 +2,32 @@
 import { trackEventAction } from "@/lib/events-tracking";
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Bell, Download } from "lucide-react";
+import {
+  ArrowUpRight,
+  Bell,
+  Download,
+  CalendarDays,
+  CalendarPlus,
+  MapPin,
+  Ticket,
+  Clock3,
+  Mic2,
+  ArrowRight,
+  Info,
+} from "lucide-react";
 import {
   makeEventICS,
   safeURL,
   todayISO,
+  dateLabel,
+  calendarLink,
   type DirectoryEvent,
 } from "@/lib/events";
-import { currentEventPrice } from "@/lib/event-data-quality";
+import {
+  eventDetailPresentation,
+  eventStartTime,
+  eventDateSummary,
+} from "@/lib/event-detail";
 function LinkOut({
   href,
   children,
@@ -52,101 +70,159 @@ export function CalendarDownload({ event }: { event: DirectoryEvent }) {
     </button>
   );
 }
-export function EventPracticalDetails({ event }: { event: DirectoryEvent }) {
-  const d = event.details,
-    price = currentEventPrice(event, todayISO());
-  let time = "Time TBA";
-  if (d?.startsAt) {
-    time =
-      /(?:[zZ]|[+-]\d\d:?\d\d)$/.test(d.startsAt) &&
-      event.timeZone &&
-      Number.isFinite(new Date(d.startsAt).getTime())
-        ? new Intl.DateTimeFormat("en-GB", {
-            hour: "2-digit",
-            minute: "2-digit",
-            timeZone: event.timeZone,
-          }).format(new Date(d.startsAt))
-        : d.startsAt.slice(11, 16);
-  }
-  const address =
-    d?.venueAddress ||
-    [d?.venueName, event.city, event.country].filter(Boolean).join(", ");
-  const map = d?.venueName
-    ? "https://www.google.com/maps/search/?" +
-      new URLSearchParams({ api: "1", query: address })
-    : undefined;
+export function EventPracticalDetails({
+  event,
+  today = todayISO(),
+}: {
+  event: DirectoryEvent;
+  today?: string;
+}) {
+  const d = event.details;
+  const { price, priceLabel, state, ended, location, venue, address, map } =
+    eventDetailPresentation(event, today);
+  const { time, zone } = eventStartTime(event);
+  const calendar = calendarLink(event);
   return (
-    <section className="ev-practical" aria-labelledby="ev-practical-title">
-      <h3 id="ev-practical-title">At a glance</h3>
-      <div className="ev-practical-grid">
-        <div>
-          <span>Start time</span>
-          <strong>{time}</strong>
-          <small>
-            {event.timeZone
-              ? event.timeZone
-              : d?.startsAt
-                  ?.match(/(Z|[+-]\d\d:?\d\d)$/)?.[1]
-                  ?.replace(/^Z$/, "UTC")
-                  ?.replace(/^([+-])/, "UTC$1") || ""}
-          </small>
-        </div>
-        <div>
-          <span>Venue</span>
-          <strong>{d?.venueName || "Venue TBA"}</strong>
-          {d?.venueAddress && <small>{d.venueAddress}</small>}
-          <LinkOut href={map}>Venue map</LinkOut>
-        </div>
-        <div>
-          <span>Tickets</span>
-          <strong>
-            {price
-              ? "From " +
-                new Intl.NumberFormat("en-GB", {
-                  style: "currency",
-                  currency: price.currency,
-                  maximumFractionDigits: 2,
-                }).format(price.amount)
-              : "Price TBA"}
-          </strong>
+    <section className="ev-event-facts" aria-label="Event at a glance">
+      <div className="ev-facts-grid">
+        <section
+          className="ev-fact-card ev-fact-when"
+          aria-labelledby="ev-when-title"
+        >
+          <h2 id="ev-when-title">
+            <CalendarDays size={18} aria-hidden />
+            When
+          </h2>
+          <strong className="ev-fact-value">{eventDateSummary(event)}</strong>
+          <span
+            className={
+              "ev-edition-state " +
+              (ended
+                ? "past"
+                : !event.start || event.dateStatus !== "confirmed"
+                  ? "pending"
+                  : "confirmed")
+            }
+          >
+            <i aria-hidden />
+            {state}
+          </span>
+          {event.start && (
+            <span className="ev-fact-time">
+              <Clock3 size={14} aria-hidden />
+              {time}
+              {zone && <small>{zone}</small>}
+            </span>
+          )}
+          {calendar && (
+            <details className="ev-calendar-options">
+              <summary>
+                <CalendarPlus size={15} aria-hidden />
+                Add to calendar
+              </summary>
+              <div>
+                <a
+                  href={calendar}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackEventAction("calendar", event.id)}
+                >
+                  Google Calendar <ArrowUpRight size={14} aria-hidden />
+                </a>
+                <CalendarDownload event={event} />
+              </div>
+            </details>
+          )}
+        </section>
+        <section
+          className="ev-fact-card ev-fact-where"
+          aria-labelledby="ev-where-title"
+        >
+          <h2 id="ev-where-title">
+            <MapPin size={18} aria-hidden />
+            Where
+          </h2>
+          <strong className="ev-fact-value">{location}</strong>
+          <p>
+            {venue ||
+              (event.format === "Online" ? "Attend online" : "Venue TBA")}
+          </p>
+          {address && <small>{address}</small>}
+          <LinkOut href={map}>View map</LinkOut>
+        </section>
+        <section
+          className="ev-fact-card ev-fact-tickets"
+          aria-labelledby="ev-tickets-title"
+        >
+          <h2 id="ev-tickets-title">
+            <Ticket size={18} aria-hidden />
+            Tickets
+          </h2>
+          <strong className="ev-fact-value">{priceLabel}</strong>
           {price && (
-            <small>
-              {price.label} · {price.tax} · checked {price.asOf}
-              {price.validUntil ? " · valid until " + price.validUntil : ""}
+            <>
+              <p>{price.label}</p>
+              <small>{price.tax}</small>
+            </>
+          )}
+          {price?.validUntil && (
+            <small className="ev-price-deadline">
+              Until{" "}
+              {dateLabel({ start: price.validUntil, end: price.validUntil })}
             </small>
           )}
-          {d?.ticketTypes?.length ? (
-            <small>{d.ticketTypes.join(" · ")}</small>
-          ) : null}
-          <LinkOut href={d?.ticketURL}>Tickets / registration</LinkOut>
-        </div>
-        <div>
-          <span>Programme</span>
-          <LinkOut href={d?.agendaURL}>Agenda / programme</LinkOut>
-          <LinkOut href={d?.speakersURL}>Speakers</LinkOut>
-          {d?.speakers?.length ? (
-            d.speakers.length > 3 ? (
-              <details className="ev-speaker-list">
-                <summary>Speakers ({d.speakers.length})</summary>
-                <ul>
-                  {d.speakers.map((name) => (
-                    <li key={name}>{name}</li>
-                  ))}
-                </ul>
-              </details>
-            ) : (
-              <small>{d.speakers.join(" · ")}</small>
-            )
-          ) : null}
-          {!d?.agendaURL && !d?.speakersURL && !d?.speakers?.length && (
-            <strong>Programme TBA</strong>
+          {(price || d?.ticketTypes?.length) && (
+            <details className="ev-ticket-details">
+              <summary>Pass details</summary>
+              {d?.ticketTypes?.length ? (
+                <p>{d.ticketTypes.join(" · ")}</p>
+              ) : null}
+              {price && <small>Price checked {price.asOf}</small>}
+            </details>
           )}
-        </div>
+        </section>
       </div>
       {d?.qualification && (
-        <p className="ev-practical-note">{d.qualification}</p>
+        <p className="ev-event-note">
+          <Info size={15} aria-hidden />
+          {d.qualification}
+        </p>
       )}
       {!event.start && <DateAlert event={event} />}
+    </section>
+  );
+}
+export function EventProgramme({ event }: { event: DirectoryEvent }) {
+  const d = event.details;
+  return (
+    <section
+      className="ev-event-programme"
+      aria-labelledby="ev-programme-title"
+    >
+      <h2 id="ev-programme-title">
+        <Mic2 size={18} aria-hidden />
+        Programme
+      </h2>
+      <div className="ev-programme-links">
+        <LinkOut href={d?.agendaURL}>View agenda</LinkOut>
+        <LinkOut href={d?.speakersURL}>Speaker page</LinkOut>
+      </div>
+      {d?.speakers?.length ? (
+        <details className="ev-speaker-list">
+          <summary>
+            {d.speakers.length}{" "}
+            {d.speakers.length === 1 ? "speaker" : "speakers"}
+            <ArrowRight size={16} aria-hidden />
+          </summary>
+          <ul tabIndex={0} aria-label="Published speaker list">
+            {d.speakers.map((name) => (
+              <li key={name}>{name}</li>
+            ))}
+          </ul>
+        </details>
+      ) : !d?.agendaURL && !d?.speakersURL ? (
+        <p className="ev-programme-empty">Programme to be announced.</p>
+      ) : null}
     </section>
   );
 }
