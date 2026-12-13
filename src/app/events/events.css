@@ -2309,6 +2309,19 @@
   margin-top: 15px;
   color: #535d4d;
 }
+.ev-speaker-list {
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.ev-speaker-list summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.ev-speaker-list ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+}
 .ev-practical-note a {
   font-size: 12px;
   white-space: normal;

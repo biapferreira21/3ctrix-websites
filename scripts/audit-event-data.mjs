@@ -161,6 +161,17 @@ export function auditEventData(
         "time-date-mismatch",
         "Review the published local date versus the stored timestamp.",
       );
+    if (
+      d.startsAt &&
+      d.endsAt &&
+      Date.parse(d.endsAt) === Date.parse(d.startsAt)
+    )
+      issue(
+        warnings,
+        e,
+        "placeholder-times",
+        "Identical start/end timestamps need review before being displayed as conference hours.",
+      );
     if (d.priceFrom) {
       const p = d.priceFrom;
       if (

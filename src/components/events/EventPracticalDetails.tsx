@@ -124,7 +124,20 @@ export function EventPracticalDetails({ event }: { event: DirectoryEvent }) {
           <span>Programme</span>
           <LinkOut href={d?.agendaURL}>Agenda / programme</LinkOut>
           <LinkOut href={d?.speakersURL}>Speakers</LinkOut>
-          {d?.speakers?.length ? <small>{d.speakers.join(" · ")}</small> : null}
+          {d?.speakers?.length ? (
+            d.speakers.length > 3 ? (
+              <details className="ev-speaker-list">
+                <summary>Speakers ({d.speakers.length})</summary>
+                <ul>
+                  {d.speakers.map((name) => (
+                    <li key={name}>{name}</li>
+                  ))}
+                </ul>
+              </details>
+            ) : (
+              <small>{d.speakers.join(" · ")}</small>
+            )
+          ) : null}
           {!d?.agendaURL && !d?.speakersURL && !d?.speakers?.length && (
             <strong>Programme TBA</strong>
           )}

@@ -87,6 +87,21 @@ test("international proper names do not collapse into false duplicate speaker wa
   );
   assert.ok(!report.warnings.some((e) => e.code === "duplicate-speakers"));
 });
+test("zero-duration conference timestamps are flagged as placeholders rather than trusted hours", () => {
+  const report = auditEventData(
+    [
+      {
+        ...base,
+        details: {
+          startsAt: "2027-01-01T04:00:00Z",
+          endsAt: "2027-01-01T04:00:00Z",
+        },
+      },
+    ],
+    "2026-12-13",
+  );
+  assert.ok(report.warnings.some((e) => e.code === "placeholder-times"));
+});
 test("expired offers stay in storage but cannot be used as current detail or comparison prices", () => {
   const e = {
     ...base,
