@@ -1,5 +1,6 @@
 "use client";
 import { trackSiteAction } from "@/lib/site-analytics.client";
+import { readEventRatings } from "@/lib/event-ratings.client";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
 import {
@@ -34,18 +35,21 @@ export function EventRatings({
   const [wantsRate, setWantsRate] = useState(false);
   useEffect(() => {
     if (account.loading) return;
+    setReady(false);
+    setError(false);
+    setMessage("");
+    setSummary(null);
+    onSummary?.(null);
     setMine(null);
     setScores({});
     setAttended(false);
     setOpen(false);
     const controller = new AbortController();
-    void fetch("/api/events/ratings?event=" + encodeURIComponent(event.id), {
-      cache: "no-store",
-      signal: controller.signal,
-    })
-      .then(async (r) => {
-        if (!r.ok) throw Error();
-        const data = await r.json();
+    void readEventRatings(event.id, { signal: controller.signal })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setError(false);
+        setMessage("");
         setSummary(data.summary);
         setMine(data.mine);
         if (data.mine) {
@@ -55,14 +59,27 @@ export function EventRatings({
         onSummary?.(data.summary);
         setReady(true);
       })
-      .catch((e) => {
-        if (e.name !== "AbortError") {
+      .catch(() => {
+        if (!controller.signal.aborted) {
           setMessage("Ratings are temporarily unavailable.");
           setError(true);
         }
       });
     return () => controller.abort();
   }, [event.id, onSummary, attempt, account.user?.id, account.loading]);
+  useEffect(() => {
+    if (ready || !error) return;
+    const retry = () => setAttempt((a) => a + 1);
+    const visible = () => {
+      if (document.visibilityState === "visible") retry();
+    };
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [ready, error]);
   useEffect(() => {
     if (wantsRate && account.user?.profileComplete && ready) {
       setOpen(true);

@@ -1,0 +1,9 @@
+# Event ratings loading recovery — 13 December 2026
+
+The reported event was Rise of AI. Read-only production checks returned HTTP 200 for its rating endpoint and for the live account/ratings requests in Chromium. The exact upstream failure seen by the user was not captured. The client previously made one read attempt and retained its unavailable state until a manual retry, which made a transient failure persist in the interface.
+
+The panel now retries transient read failures up to two times with bounded delays and per-attempt timeouts. Authentication, missing-event and rate-limit errors are not automatically repeated. Returning online or returning to the visible page retries a failed panel. A successful response clears stale errors. Navigation cancels in-flight reads and queued retries. Saving and deleting votes are never automatically repeated; verified sign-in requirements and all Supabase data remain unchanged.
+
+Validation: 133 unit tests passed, TypeScript and scoped ESLint passed, and the OpenNext production build passed. Chromium tests on the built worker at 360 px injected a temporary 503, a dropped connection, a persistent outage followed by manual Retry, and a return-online event. All four scenarios recovered the recorded aggregate, cleared the error and continued requiring sign-in to vote. The browser test used read-only catalogue fixtures and mocked account/rating responses; no account or review was created or changed.
+
+Deployed Cloudflare version `ddefd4b7-be4d-4aa2-a3c9-d02f36a45c94`. All four recovery scenarios also passed against the deployed client. Separate real, anonymous account and ratings requests returned 200 on Rise of AI and Lisbon AI Summit, with working controls and no browser errors. Analytics were disabled for test traffic; the real-data checks did not submit any account, rating or subscription forms.
